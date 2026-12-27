@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use this paper, the programs or the lists of cases, please cite it as below. The MIT License applies to the complete archive: the paper, the programs and the data."
+title: "2-linkages in semicomplete multipartite and co-bipartite digraphs: answers to three questions"
+authors:
+  - family-names: "Houlberg"
+    given-names: "Anders"
+    affiliation: "Ainders Math Lab, Copenhagen, Denmark"
+    orcid: "https://orcid.org/0009-0001-5943-3957"
+date-released: 2026-12-26
+license: MIT
+keywords:
+  - combinatorics
+  - digraphs
+  - disjoint paths
+  - 2-linkage
+  - semicomplete multipartite digraphs
+  - co-bipartite digraphs
+  - SAT solving
+  - DRAT

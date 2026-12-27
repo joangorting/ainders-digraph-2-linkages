@@ -1,0 +1,1090 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{geometry}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage{hyperref}
+\emergencystretch=3em
+\renewcommand{\topfraction}{.85}
+\renewcommand{\textfraction}{.1}
+\geometry{margin=2.5cm}
+
+\hypersetup{
+  colorlinks=true, linkcolor=blue, citecolor=blue, urlcolor=blue,
+  pdftitle={2-linkages in semicomplete multipartite and co-bipartite digraphs: answers to three questions},
+  pdfauthor={Anders Houlberg}
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{claim}[theorem]{Claim}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem*{theoremA}{Theorem A}
+\newtheorem*{theoremB}{Theorem B}
+\newtheorem*{theoremC}{Theorem C}
+
+\newcommand{\ra}{\rightarrow}
+\newcommand{\nra}{\nrightarrow}
+\newcommand{\vra}{\Rightarrow}
+\newcommand{\rev}[1]{\overleftarrow{#1}}
+\newcommand{\wh}{\widehat}
+\newcommand{\sm}{\setminus}
+\newcommand{\pq}{\;\big|\;}
+\newcommand{\inn}[1]{#1^{\circ}}
+\newcommand{\SP}{\mathit{SP}}
+\newcommand{\sameclass}{\sim}
+
+\tikzset{
+  v/.style={circle,draw,fill=white,inner sep=0pt,minimum size=6.2mm,font=\small},
+  bx/.style={rounded corners=3pt,draw,inner sep=4pt,font=\small},
+  a/.style={-{Latex[length=2mm,width=1.5mm]},line width=.6pt},
+  b/.style={{Latex[length=2mm,width=1.5mm]}-{Latex[length=2mm,width=1.5mm]},line width=.6pt},
+  heavy/.style={-{Latex[length=2.2mm,width=1.8mm]},line width=1.3pt},
+  da/.style={-{Latex[length=2mm,width=1.5mm]},line width=.6pt,dashed}
+}
+
+\title{2-linkages in semicomplete multipartite and\\ co-bipartite digraphs: answers to three questions\\[1ex]
+\large One proof by hand, two computer-assisted proofs}
+
+\author{Anders Houlberg\\
+\small Ainders Math Lab, Copenhagen, Denmark\\
+\small ORCID: \href{https://orcid.org/0009-0001-5943-3957}{0009-0001-5943-3957}}
+
+\date{December 26, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+A digraph is \emph{$2$-linked} if for any four distinct vertices $s_1,t_1,s_2,t_2$ it has disjoint paths from $s_1$
+to $t_1$ and from $s_2$ to $t_2$. It is \emph{unilaterally $2$-linked} if we only ask for disjoint paths between $s_1$
+and $t_1$ and between $s_2$ and $t_2$, each in one of the two directions. We answer three questions from the recent paper
+\emph{The unilateral 2-linkage problem} by Bang-Jensen, Chen, Cheng and Yan (arXiv:2610.36895).
+\begin{enumerate}[nosep,label=(\Alph*)]
+\item Every $4$-strong semicomplete multipartite digraph on at least $9$ vertices is unilaterally $2$-linked.
+More precisely, the $8$-vertex digraph found by these authors is the only exception. The proof is by hand.
+\item Every $5$-strong semicomplete multipartite digraph is $2$-linked. The proof is computer-assisted: a hand argument
+reduces the statement, for all orders at once, to $21$ finite cases, and these are settled by a SAT solver; a separate proof checker verifies each contradiction.
+\item Every $5$-strong co-bipartite digraph is unilaterally $2$-linked. The proof is computer-assisted in the same way, with a larger
+finite part ($1278$ cases in one program, $539$ in a second one).
+\end{enumerate}
+Results (B) and (C) follow from local statements that only use three internally disjoint paths for each pair; for (C), three in each of the two directions. The connectivity
+bounds are best possible: $4$ in (A) for every order $n\ge 7$, and $5$ in (B) and (C).
+Two separately written programs, the lists of cases and a verification script accompany the paper.
+No part of this work has been formalised in a proof assistant.
+\end{abstract}
+
+\section{Introduction}\label{sec:intro}
+
+\subsection{Definitions}
+Digraphs are finite and have no loops and no parallel arcs. They may contain \emph{$2$-cycles}, that is, both arcs $uv$ and
+$vu$. We write $u\ra v$ if $uv$ is an arc, and $u\nra v$ if it is not. Two vertices are \emph{adjacent} if at least one of the two
+arcs is present. Paths are always directed; an \emph{$(s,t)$-path} goes from $s$ to $t$. The \emph{inner vertices} of a path are
+all its vertices except the two ends. Two $(s,t)$-paths are \emph{internally disjoint} if they have no common inner vertex, and paths
+are \emph{disjoint} if they have no common vertex at all.
+
+A digraph is \emph{strong} if it has a $(u,v)$-path for every ordered pair of vertices. It is \emph{$k$-strong} if it has at least $k+1$ vertices
+and stays strong after the deletion of any set of fewer than $k$ vertices. This is the usual definition \cite[Section~1.5]{BJG09}, \cite{ZG26}.
+Two consequences are used all the time. If $D$ is $k$-strong and $j<k$, then deleting any $j$ vertices leaves a $(k-j)$-strong digraph. And in a $k$-strong
+digraph every vertex has at least $k$ in-neighbours and at least $k$ out-neighbours.
+
+A digraph is \emph{semicomplete} if any two distinct vertices are adjacent. It is \emph{semicomplete multipartite} if its vertex set can be
+partitioned into independent sets, the \emph{(partite) classes}, such that vertices from different classes are adjacent. Equivalently,
+``equal or non-adjacent'' is an equivalence relation, and its classes are the partite classes. A digraph is \emph{co-bipartite} if its vertex set can be partitioned into two
+sets that both induce semicomplete digraphs.
+
+\begin{definition}
+Let $D$ be a digraph and let $s_1,t_1,s_2,t_2$ be distinct vertices of $D$, the \emph{terminals}. A \emph{linkage} for $(s_1,t_1),(s_2,t_2)$ is a pair of disjoint paths, one from $s_1$ to $t_1$
+and one from $s_2$ to $t_2$. A \emph{unilateral linkage} for the pairs $\{s_1,t_1\},\{s_2,t_2\}$ is a pair of disjoint paths $R_1,R_2$ such that $R_i$ is
+an $(s_i,t_i)$-path or a $(t_i,s_i)$-path for $i=1,2$. The digraph is \emph{$2$-linked} (\emph{unilaterally $2$-linked}) if a linkage (a
+unilateral linkage) exists for every choice of four distinct terminals.
+\end{definition}
+
+Unilateral linkages were introduced by Bang-Jensen, Chen, Cheng and Yan \cite{BCCY26}. Every $2$-linked digraph is unilaterally $2$-linked,
+but not conversely: every semicomplete digraph on at least four vertices is unilaterally $2$-linked, whereas some $4$-strong tournaments are not $2$-linked.
+
+\paragraph{Notation.} The notation introduced in Sections~\ref{sec:A}, \ref{sec:B} and~\ref{sec:C} is local to these sections. In Section~\ref{sec:A}, $A_1,A_2,B_1,B_2$ are certain sets of vertices and $m$ is a vertex. In Section~\ref{sec:B}, $m_i$ is the number of inner vertices of the path $P_i$. In Section~\ref{sec:C}, $A$ and $B$ are the two sides of a co-bipartite digraph, and
+the typewriter letters $\mathtt{m}$ and $\mathtt{c}$ are symbols for shortened parts of a path, as in the data files.
+
+\subsection{Results}
+The following three theorems answer the two problems in the section on semicomplete multipartite digraphs of \cite{BCCY26} and the problem at the end of its section on co-bipartite digraphs.
+All three answers are ``yes''. Let $D_8$ denote the digraph with vertex set $\{s_1,t_1\}\cup\{s_2,t_2\}\cup\{k_1,k_2\}\cup\{l_1,l_2\}$ shown in Figure~\ref{fig:D8}. It is the $8$-vertex example of \cite{BCCY26}.
+
+\begin{theoremA}
+Let $D$ be a $4$-strong semicomplete multipartite digraph. Then $D$ is unilaterally $2$-linked, unless $D$ is isomorphic to $D_8$.
+In particular, every $4$-strong semicomplete multipartite digraph on at least $9$ vertices is unilaterally $2$-linked.
+\end{theoremA}
+
+\begin{theoremB}[computer-assisted]
+Let $D$ be a semicomplete multipartite digraph and let $s_1,t_1,s_2,t_2$ be distinct vertices of $D$. Suppose that $D-\{s_2,t_2\}$ contains three internally
+disjoint $(s_1,t_1)$-paths and that $D-\{s_1,t_1\}$ contains three internally disjoint $(s_2,t_2)$-paths. Then $D$ has a linkage for $(s_1,t_1),(s_2,t_2)$.
+\end{theoremB}
+
+\begin{theoremC}[computer-assisted]
+Let $D$ be a co-bipartite digraph and let $s_1,t_1,s_2,t_2$ be distinct vertices of $D$. Suppose that $D-\{s_2,t_2\}$ contains three internally disjoint $(s_1,t_1)$-paths and three
+internally disjoint $(t_1,s_1)$-paths, and that $D-\{s_1,t_1\}$ contains three internally disjoint $(s_2,t_2)$-paths and three internally disjoint $(t_2,s_2)$-paths. Then
+$D$ has a unilateral linkage for $\{s_1,t_1\},\{s_2,t_2\}$.
+\end{theoremC}
+
+\begin{corollary}\label{cor:BC}
+Every $5$-strong semicomplete multipartite digraph is $2$-linked, and every $5$-strong co-bipartite digraph is unilaterally $2$-linked.
+\end{corollary}
+\begin{proof}
+Let $D$ be $5$-strong and let the four terminals be given. A $5$-strong digraph has at least $6$ vertices. Hence $D-\{s_2,t_2\}$ and $D-\{s_1,t_1\}$ have at least
+$4$ vertices and are $3$-strong. By Menger's theorem a $3$-strong digraph has three internally disjoint $(u,v)$-paths for any two distinct vertices $u,v$.
+So the hypotheses of Theorems~B and~C are satisfied.
+\end{proof}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[scale=.95]
+\node[v] (s1) at (-4.4,.75) {$s_1$}; \node[v] (t1) at (-4.4,-.75) {$t_1$};
+\node[v] (s2) at (4.4,.75) {$s_2$};  \node[v] (t2) at (4.4,-.75) {$t_2$};
+\node[v] (k1) at (-1.3,1.9) {$k_1$}; \node[v] (k2) at (1.3,1.9) {$k_2$};
+\node[v] (l1) at (-1.3,-1.9) {$l_1$}; \node[v] (l2) at (1.3,-1.9) {$l_2$};
+\draw[rounded corners=6pt] (-4.95,-1.3) rectangle (-3.85,1.3);
+\draw[rounded corners=6pt] (3.85,-1.3) rectangle (4.95,1.3);
+\draw[rounded corners=6pt] (-1.95,1.4) rectangle (1.95,2.4);
+\draw[rounded corners=6pt] (-1.95,-2.4) rectangle (1.95,-1.4);
+\draw[heavy] (-3.85,1.0) to[bend left=8] (-1.95,1.8);
+\draw[heavy] (1.95,1.8) to[bend left=8] (3.85,1.0);
+\draw[heavy] (3.85,-1.0) to[bend left=8] (1.95,-1.8);
+\draw[heavy] (-1.95,-1.8) to[bend left=8] (-3.85,-1.0);
+\draw[{Latex[length=2.2mm,width=1.8mm]}-{Latex[length=2.2mm,width=1.8mm]},line width=1.3pt] (-3.85,0) -- (3.85,0);
+\draw[b] (k1) -- (k2); \draw[b] (l1) -- (l2);
+\draw[a] (k1) -- (l1); \draw[a] (l1) to[bend right=6] (k2); \draw[a] (k2) -- (l2); \draw[a] (l2) to[bend right=6] (k1);
+\node[font=\small] at (0,2.75) {$K$}; \node[font=\small] at (0,-2.75) {$L$};
+\end{tikzpicture}
+\caption{The digraph $D_8$ of \cite{BCCY26}. A thick arrow between two boxes stands for all arcs in the indicated direction(s). So $\{s_1,t_1\}$ and $\{s_2,t_2\}$ are joined
+completely by $2$-cycles, $s_1,t_1$ dominate $K=\{k_1,k_2\}$, $K$ dominates $s_2,t_2$, these dominate $L=\{l_1,l_2\}$, and $L$ dominates $s_1,t_1$. The arcs between $K$ and $L$ form the
+$4$-cycle $k_1l_1k_2l_2k_1$. The only non-adjacent pairs are $\{s_1,t_1\}$ and $\{s_2,t_2\}$.}
+\label{fig:D8}
+\end{figure}
+
+\subsection{The bounds are best possible}\label{sec:sharp}
+
+\paragraph{Theorem A.} The number $4$ cannot be replaced by $3$, for any order $n\geq 7$. The infinite family of $3$-strong digraphs in \cite{BCCY26} consists of split digraphs that are not semicomplete multipartite, so we give a different one.
+
+\begin{proposition}\label{prop:H}
+For all $p,q\ge 1$ there is a $3$-strong semicomplete multipartite digraph $H(p,q)$ on $5+p+q$ vertices that is not unilaterally $2$-linked.
+\end{proposition}
+\begin{proof}
+Let the classes be $\{s_1,t_1\}$, $\{s_2,t_2\}$, $\{h\}$ and $K'\cup L'$, where $|K'|=p$ and $|L'|=q$ (Figure~\ref{fig:H}). Join $\{s_1,t_1\}$ and $\{s_2,t_2\}$ completely by $2$-cycles, and also $h$ and $K'\cup L'$. Add all
+arcs from $\{s_1,t_1\}$ to $K'\cup\{h\}$, from $K'\cup\{h\}$ to $\{s_2,t_2\}$, from $\{s_2,t_2\}$ to $L'$ and from $L'$ to $\{s_1,t_1\}$. All pairs of vertices from different classes are adjacent.
+
+\emph{$H(p,q)$ is $3$-strong.} Delete a set $S$ of at most two vertices. If a vertex $a$ of $\{s_1,t_1\}$ and a vertex $b$ of $\{s_2,t_2\}$ remain, then all remaining terminals lie in one strong component, and
+$a\ra x\ra b$ for each remaining $x\in K'\cup\{h\}$ and $b\ra y\ra a$ for each remaining $y\in L'$. So $H(p,q)-S$ is strong. If $S=\{s_1,t_1\}$, then every vertex of $\{s_2,t_2\}$ dominates $L'$, $L'$ dominates $h$, $h$ dominates $K'$, and $K'$ dominates $\{s_2,t_2\}$, so again
+$H(p,q)-S$ is strong. If $S=\{s_2,t_2\}$, the same holds with $\{s_1,t_1\}\ra K'\ra h\ra L'\ra\{s_1,t_1\}$.
+
+\emph{There is no unilateral linkage.} Suppose that $R_1$ and $R_2$ form a unilateral linkage. The path $R_1$ avoids $s_2,t_2$ and joins the non-adjacent vertices $s_1,t_1$. So all its inner vertices are in $K'\cup L'\cup\{h\}$, the second vertex is in $K'\cup\{h\}$ and the last but one is in $L'$. As $K'\cup L'$ is independent, $R_1$ cannot get from $K'$ to $L'$ without using $h$. So $h\in V(R_1)$ in all cases. In the same way $R_2$ leaves $\{s_2,t_2\}$ through $L'$ and returns to it through $K'\cup\{h\}$, so $h\in V(R_2)$. This contradicts disjointness.
+\end{proof}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[scale=.95]
+\node[bx] (A) at (-4.2,0) {$s_1,t_1$}; \node[bx] (B) at (4.2,0) {$s_2,t_2$};
+\node[bx] (K) at (-1.4,1.5) {$K'$}; \node[bx] (L) at (1.4,-1.5) {$L'$}; \node[v] (h) at (0,0) {$h$};
+\draw[heavy] (A) -- (K); \draw[heavy] (K) to[bend left=10] (B); \draw[heavy] (B) -- (L); \draw[heavy] (L) to[bend left=10] (A);
+\draw[a] (A) -- (h); \draw[a] (h) -- (B); \draw[b] (h) -- (K); \draw[b] (h) -- (L);
+\draw[b] (A) to[bend left=52] (B);
+\end{tikzpicture}
+\caption{The $3$-strong digraph $H(p,q)$. The set $K'\cup L'$ is independent, so every path between $s_1$ and $t_1$ that avoids $s_2,t_2$, and every path between $s_2$ and $t_2$ that avoids $s_1,t_1$, uses $h$.}
+\label{fig:H}
+\end{figure}
+
+\paragraph{Corollary~\ref{cor:BC}, semicomplete multipartite digraphs.} The number $5$ cannot be replaced by $4$. This is known already for tournaments: there are infinitely many $4$-strong tournaments that are not $2$-linked. The result is due to Bang-Jensen \cite{BJ89}; we quote it
+from \cite[Theorem~1.1]{CBYZ26} and \cite{BCCY26}, because we had no access to \cite{BJ89}. The digraph $D_8$ is a second example, since it is not even unilaterally $2$-linked.
+
+\paragraph{Corollary~\ref{cor:BC}, co-bipartite digraphs.} The number $5$ cannot be replaced by $4$, because $D_8$ is also co-bipartite, as is noted in \cite{BCCY26}. We do not know whether there are $4$-strong co-bipartite digraphs of large order that are not unilaterally $2$-linked.
+
+\paragraph{Local versions.} In Theorem~B it is not enough to have three paths for one pair and two for the other. Section~\ref{sec:remB} contains a $10$-vertex example. In Theorem~C one cannot replace the unilateral linkage by a linkage in prescribed directions; see Section~\ref{sec:remC}.
+
+\subsection{History and related work}\label{sec:history}
+Thomassen \cite{Th91} showed that no degree of strong connectivity makes a digraph $2$-linked (we quote this from \cite{BCCY26} and \cite{CBYZ26}). For special classes the situation is better. Bang-Jensen \cite{BJ89} proved that $5$-strong semicomplete digraphs are $2$-linked.
+
+For semicomplete multipartite digraphs, Bang-Jensen and Gutin conjectured in their survey \cite[Conjecture~11.12]{BJG98} that for every $k$ there is a number $f(k)$ such that every $f(k)$-strong semicomplete multipartite digraph is $k$-linked, and they added:
+``Even the case $k=2$ of Conjecture 11.12 seems highly non-trivial.'' Chen, Bang-Jensen, Yan and Zhou \cite[Theorem~1.7]{CBYZ26} proved in 2026 that $f(2)=6$ is enough. Bang-Jensen's list of open problems of March 2026 \cite[Question~7.6]{BJ26} and the paper \cite{BCCY26} then asked whether $5$ is enough.
+Corollary~\ref{cor:BC} gives a positive answer. So the smallest possible value of $f(2)$ is $5$, the same as for semicomplete digraphs. For $k\ge3$ we have nothing to add to the conjecture.
+
+Theorem~B also contains the local theorem of \cite{CBYZ26} for \emph{semicomplete split digraphs}, which are the semicomplete multipartite digraphs with at most one class of more than one vertex. For general split digraphs the corresponding statement is false: \cite[Proposition~2.2]{CBYZ26} gives a counterexample on $13$ vertices.
+So the multipartite structure must be used in the proof, and it is, in Lemma~\ref{lem:strongblock} and in the contraction step of Section~\ref{sec:redB}.
+
+For unilateral linkages, \cite{BCCY26} proved that $5$-strong semicomplete multipartite digraphs and $6$-strong co-bipartite digraphs are unilaterally $2$-linked. Theorem~A and Corollary~\ref{cor:BC} improve both numbers by one, with one exceptional digraph in the first case. Theorem~A and Theorem~B do not imply each other.
+
+Zhou and Gao \cite{ZG26} recently settled two conjectures of \cite{BCCY26}. They proved that every $g(a,k)$-strong digraph with independence number at most $a$ is $k$-linked, for a function $g(a,k)=O(a^5\log^2(a+1)k)$. This does not answer the questions studied here. The independence number of a semicomplete multipartite digraph can be arbitrarily large,
+and for co-bipartite digraphs, where $a\le2$, the upper bound that they state for $g(a,k)$ is far larger than $5$.
+
+\paragraph{What was searched.} We looked for earlier answers on arXiv, in OpenAlex and Crossref, with general web searches, and in the papers that cite \cite{CBYZ26} and \cite{BCCY26}. To our knowledge the results (A), (B) and (C) are new. This is weaker than it may sound: MathSciNet was not searched, zbMATH was not searched systematically (only a few keyword queries were made), and some
+older papers were not accessible to us, among them \cite{BJ89}.
+
+\subsection{Which parts depend on a computer}\label{sec:status}
+\begin{center}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.1cm}>{\raggedright\arraybackslash}p{5.0cm}>{\raggedright\arraybackslash}p{6.5cm}@{}}
+\toprule
+Statement & Proof & Role of the computer\\ \midrule
+Theorem A, Proposition~\ref{prop:H} & by hand, complete in this paper & none; small orders were tested as a control (Section~\ref{sec:small})\\
+Theorem B & Sections~\ref{sec:prelB}--\ref{sec:redB} by hand & Lemma~\ref{lem:finB}: $21$ cases, solver proofs checked, two programs\\
+Theorem C & Sections~\ref{sec:prelC}--\ref{sec:redC} by hand & Lemma~\ref{lem:finC}: $1278$ or $539$ cases, solver proofs checked, two programs\\
+\bottomrule
+\end{tabular}
+\end{center}
+Section~\ref{sec:comp} describes the programs and what one has to trust. There is no formalisation in Lean or in another proof assistant.
+
+\section{Proof of Theorem A}\label{sec:A}
+
+\subsection{Set-up}
+Throughout this section $D$ is a $4$-strong semicomplete multipartite digraph, and $s_1,t_1,s_2,t_2$ are distinct vertices \textbf{without} a unilateral linkage. We shall show that $D$ is isomorphic to $D_8$. Let
+\[W=V(D)\sm\{s_1,t_1,s_2,t_2\}.\]
+
+\paragraph{The classes of the terminals.} The vertices $s_i$ and $t_i$ are not adjacent, for $i=1,2$. Indeed, suppose that $s_1$ and $t_1$ are adjacent. The arc between them is a path between $s_1$ and $t_1$, and the strong digraph $D-\{s_1,t_1\}$ contains an $(s_2,t_2)$-path. This is a unilateral linkage. The same holds for $s_2,t_2$.
+So $s_i$ and $t_i$ lie in the same class $C_i$. We distinguish
+\begin{center}
+\textbf{Case (a):} $C_1\ne C_2$, \qquad and \qquad \textbf{Case (b):} $C_1=C_2$.
+\end{center}
+
+\paragraph{The position of a vertex with respect to a pair.} Let $v\in W\sm C_1$. Then $v$ is adjacent to $s_1$ and to $t_1$. If $s_1\ra v\ra t_1$ or $t_1\ra v\ra s_1$, then this path, together with an $(s_2,t_2)$-path in the strong digraph $D-\{s_1,t_1,v\}$, is a unilateral linkage. Hence exactly one of the following holds:
+\begin{itemize}[nosep]
+\item $s_1\ra v$, $t_1\ra v$, and $v$ sends no arc to $\{s_1,t_1\}$; we then write $v\in X_1$;
+\item $v\ra s_1$, $v\ra t_1$, and $v$ receives no arc from $\{s_1,t_1\}$; we then write $v\in Y_1$.
+\end{itemize}
+Let $M_1=C_1\cap W$. Define $X_2,Y_2,M_2$ in the same way for the pair $s_2,t_2$ and the class $C_2$. Thus
+\[W=X_1\cup Y_1\cup M_1=X_2\cup Y_2\cup M_2 \qquad\text{(disjoint unions).}\]
+The set $M_i$ is independent, its vertices are not adjacent to $s_i,t_i$, and every vertex of $M_i$ is adjacent to every vertex of $X_i\cup Y_i$. We name the intersections as follows.
+\begin{center}
+\begin{tabular}{c|ccc}
+ & $X_2$ & $Y_2$ & $M_2$\\ \hline
+$X_1$ & $U$ & $K$ & $A_2$\\
+$Y_1$ & $L$ & $Z$ & $B_2$\\
+$M_1$ & $A_1$ & $B_1$ & $M_1\cap M_2$
+\end{tabular}
+\end{center}
+In words: the index of $A_i$ and $B_i$ is the index of the \emph{class} that contains the set, so $A_1\cup B_1\subseteq M_1\subseteq C_1$ and $A_2\cup B_2\subseteq M_2\subseteq C_2$. The letter tells how the set lies with respect to the \emph{other} pair: $A_1$ is dominated by $s_2,t_2$ and $B_1$ dominates $s_2,t_2$, while $A_2$ is dominated by $s_1,t_1$ and $B_2$ dominates $s_1,t_1$. Therefore $A_1\subseteq X_2$, but $A_2\subseteq X_1$.
+
+In Case (a) the sets $M_1$ and $M_2$ are disjoint, so the last entry $M_1\cap M_2$ is empty, $A_1\cup B_1=M_1$ and $A_2\cup B_2=M_2$. In Case (b) we have $M_1=M_2$; we call this set $M$. Then the last entry is $M$, which need not be empty, and $A_1,A_2,B_1,B_2$ are empty. So
+\begin{align*}
+\text{Case (a):}\quad & X_1=U\cup K\cup A_2,\;\; Y_1=Z\cup L\cup B_2,\;\; X_2=U\cup L\cup A_1,\;\; Y_2=Z\cup K\cup B_1,\\
+\text{Case (b):}\quad & X_1=U\cup K,\;\; Y_1=Z\cup L,\;\; X_2=U\cup L,\;\; Y_2=Z\cup K,\;\; M_1=M_2=M .
+\end{align*}
+For later use we list the arcs between $W$ and the terminals (Figure~\ref{fig:types}).
+\begin{itemize}[nosep]
+\item A vertex of $K$ is dominated by $s_1,t_1$, dominates $s_2,t_2$, and has no other arcs with terminals. For $L$ the roles of the two pairs are exchanged.
+\item Vertices of $U$, $A_1$, $A_2$ and $M$ send no arc to a terminal. Vertices of $Z$, $B_1$, $B_2$ and $M$ receive no arc from a terminal.
+\end{itemize}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[scale=1]
+\node[bx] (P) at (-4.4,0) {$s_1,t_1$}; \node[bx] (Q) at (4.4,0) {$s_2,t_2$};
+\node[bx] (K) at (0,1.25) {$K$}; \node[bx] (L) at (0,-1.25) {$L$};
+\node[bx] (A2) at (-3,2.1) {$A_2$}; \node[bx] (B2) at (-3,-2.1) {$B_2$};
+\node[bx] (A1) at (3,-2.1) {$A_1$}; \node[bx] (B1) at (3,2.1) {$B_1$};
+\draw[heavy] (P) -- (K); \draw[heavy] (K) -- (Q); \draw[heavy] (Q) -- (L); \draw[heavy] (L) -- (P);
+\draw[heavy] (P) -- (A2); \draw[heavy] (B2) -- (P); \draw[heavy] (Q) -- (A1); \draw[heavy] (B1) -- (Q);
+\end{tikzpicture}
+\caption{All arcs between the terminals and $W$ in Case (a), once $U=Z=\varnothing$ is known. The vertices of $A_1\cup B_1$ lie in the class of $s_1,t_1$, those of $A_2\cup B_2$ in the class of $s_2,t_2$.}
+\label{fig:types}
+\end{figure}
+
+\paragraph{$P$-paths and $Q$-paths.} A \emph{$P$-path} is a path in $D[W]$ that starts in $X_1$ and ends in $Y_1$. A \emph{$Q$-path} is a path in $D[W]$ that starts in $X_2$ and ends in $Y_2$. If we add $s_1$ in front of a $P$-path and $t_1$ behind it, we obtain an $(s_1,t_1)$-path that avoids $s_2,t_2$. A $Q$-path
+extends in the same way to an $(s_2,t_2)$-path that avoids $s_1,t_1$. Since there is no unilateral linkage, we have the following rule.
+\begin{equation}\label{eq:star}
+\text{\emph{Every $P$-path has a common vertex with every $Q$-path.}}
+\end{equation}
+We write $P\pq Q$ for a $P$-path $P$ and a $Q$-path $Q$ that are disjoint. By \eqref{eq:star} such a pair does not exist, so \emph{whenever we exhibit a pair $P\pq Q$ we have reached a contradiction.} Paths are written as lists of their vertices, for instance $(x,m,y)$.
+
+Let a $P$-path be given. Let $y$ be its first vertex in $Y_1$ and let $x$ be the last vertex in $X_1$ before $y$. All vertices between $x$ and $y$ lie in $M_1$. As $M_1$ is independent, there is at most one. So the vertex set of every $P$-path contains the vertex set of a \emph{short} $P$-path, which has the form
+\[(x,y)\quad\text{or}\quad (x,m,y),\qquad x\in X_1,\; m\in M_1,\; y\in Y_1 .\]
+We call $m$ the \emph{middle} of the short path, and $(x,y)$ a \emph{$P$-arc}. A short $P$-path has exactly one vertex in $X_1$ and exactly one in $Y_1$. The same applies to $Q$-paths with $X_2,M_2,Y_2$.
+
+\paragraph{Many short paths.} The digraph $D-\{s_2,t_2\}$ is $2$-strong and $s_1,t_1$ are not adjacent. By Menger's theorem it has two internally disjoint $(s_1,t_1)$-paths. The second vertex of each of them lies in $X_1$ and the last but one in $Y_1$. So there are \emph{two disjoint short $P$-paths}, and likewise two disjoint short $Q$-paths. Consequently
+\begin{equation}\label{eq:two}
+\begin{gathered}
+|X_1|,|Y_1|,|X_2|,|Y_2|\ge 2,\quad\text{and for each $v\in W$ there are}\\
+\text{a short $P$-path and a short $Q$-path avoiding $v$.}
+\end{gathered}
+\end{equation}
+
+\paragraph{Two symmetries.} The situation is preserved by the following two operations.
+\begin{itemize}[nosep]
+\item \emph{Swap}: exchange the two pairs of terminals. This exchanges $P$-paths and $Q$-paths, $K$ and $L$, $A_1$ and $A_2$, $B_1$ and $B_2$. The sets $U,Z,M$ stay the same.
+\item \emph{Reversal}: reverse all arcs of $D$. This exchanges $X_i$ and $Y_i$, hence $U$ and $Z$, $K$ and $L$, $A_1$ and $B_1$, $A_2$ and $B_2$. A $P$-path, read backwards, is a $P$-path again, and a $Q$-path is a $Q$-path again.
+\end{itemize}
+
+\begin{lemma}\label{lem:mid}
+In Case (a), every $m\in A_1$ has at least two out-neighbours in $Y_1$. By symmetry, every vertex of $A_2$ has at least two out-neighbours in $Y_2$, every vertex of $B_1$ has at least two in-neighbours in $X_1$, and every vertex of $B_2$ has at least two in-neighbours in $X_2$.
+\end{lemma}
+\begin{proof}
+Since $D$ is $4$-strong, the fan version of Menger's theorem gives four paths from $m$ to $s_1$, $t_1$, $s_2$, $t_2$, respectively, which have only $m$ in common. In particular each terminal lies on only one of them. The vertex $m\in M_1\cap X_2$ sends no arc to a terminal. So the last but one vertex of the first two paths lies in $W\sm\{m\}$ and sends an arc to $s_1$ or $t_1$; it is
+in $Y_1$. In the same way the last but one vertex of the other two paths lies in $Y_2\sm\{m\}$. Delete $m$ from the four paths and cut the first two at their first vertex in $Y_1$ and the last two at their first vertex in $Y_2$. We obtain disjoint paths $f_1,f_2,f_3,f_4$ in $D[W]$, and $m$ dominates the first vertex of each.
+
+As $m\in X_2$, the path $m f_3$ is a $Q$-path. If $f_1$ contained a vertex of $X_1$, it would contain a $P$-path disjoint from $mf_3$. So all vertices of $f_1$ except the last one lie in $M_1$. But the first vertex of $f_1$ is adjacent to $m\in M_1$ and is therefore not in $M_1$. Hence $f_1$ consists of a single vertex of $Y_1$. The same holds for $f_2$. These two vertices are different out-neighbours of $m$ in $Y_1$.
+
+The other statements follow by swap, by reversal, and by both.
+\end{proof}
+
+\subsection{The sets \texorpdfstring{$U$ and $Z$}{U and Z} are empty}
+
+\begin{lemma}\label{lem:UZ}
+$U=\varnothing$ and $Z=\varnothing$.
+\end{lemma}
+The proof takes the rest of this subsection. By reversal it is enough to show that $U=\varnothing$.
+
+\paragraph{Step 1: $|U|\le1$ and $|Z|\le 1$.} Suppose that $U$ contains two vertices $a\neq a'$. The digraph $D-\{t_1,t_2\}$ is $2$-strong. So it has two disjoint paths from $\{a,a'\}$ to $\{s_1,s_2\}$, one ending in $s_1$ and one ending in $s_2$. Remove the last vertices. What remains of the first path lies in $W$, starts in $U\subseteq X_1$ and ends in an in-neighbour of $s_1$, that is, in $Y_1$. So it is a $P$-path. What
+remains of the second path is a $Q$-path. They are disjoint, a contradiction. The statement for $Z$ follows by reversal.
+
+From now on assume that $U=\{a\}$. By \eqref{eq:two} the sets $X_1\sm\{a\}$ and $X_2\sm\{a\}$ are not empty. In Case (a) they are equal to $K\cup A_2$ and $L\cup A_1$, in Case (b) to $K$ and $L$.
+
+\paragraph{Step 2: a fan from $a$.} Take four paths from $a$ to $s_1,t_1,s_2,t_2$ which have only $a$ in common. As in the proof of Lemma~\ref{lem:mid} (the vertex $a$ sends no arc to a terminal) we remove $a$, cut the first two at their first vertex in $Y_1$ and the other two at their first vertex in $Y_2$. We get disjoint paths $f_1,f_2$ ending in $y_1,y_2\in Y_1$ and $f_3,f_4$ ending in $v_3,v_4\in Y_2$. The
+paths $af_1,af_2$ are $P$-paths and $af_3,af_4$ are $Q$-paths.
+
+If $f_1$ contained a vertex of $X_1$, it would contain a $P$-path disjoint from $af_3$. So all vertices of $f_1$ except $y_1$ are in the independent set $M_1$, and $f_1$ is $(y_1)$ or $(m_1,y_1)$ with $m_1\in M_1$. The same applies to $f_2$. Likewise $f_3$ is $(v_3)$ or $(\mu_3,v_3)$ and $f_4$ is $(v_4)$ or $(\mu_4,v_4)$, with $\mu_3,\mu_4\in M_2$. By \eqref{eq:star},
+\begin{equation}\label{eq:meets}
+\begin{array}{l}
+\text{every $P$-path that avoids $a$ meets both $f_3$ and $f_4$;}\\
+\text{every $Q$-path that avoids $a$ meets both $f_1$ and $f_2$.}
+\end{array}
+\end{equation}
+This has two consequences.
+\begin{enumerate}[nosep,label=(\roman*)]
+\item \emph{No vertex $p\in X_1\sm\{a\}$ sends an arc to a vertex of $f_1$ or $f_2$.} If $p\ra y_1$ or $p\ra m_1$, then $(p,y_1)$ or $(p,m_1,y_1)$ is a $P$-path avoiding $a$. It meets $f_3$ and $f_4$. But $y_1$ and $m_1$ lie on $f_1$, so only $p$ can be on $f_3$ or $f_4$, and $p$ is on at most one of them. The same argument works for $f_2$.
+\item \emph{No vertex $q\in X_2\sm\{a\}$ sends an arc to a vertex of $f_3$ or $f_4$.} This is (i) after a swap.
+\end{enumerate}
+
+\paragraph{Step 3: the paths $f_1,\dots,f_4$ have only one vertex each.} Suppose that $f_3=(\mu_3,v_3)$.
+
+\emph{Case (a), $\mu_3\in A_2$.} Choose $q\in X_2\sm\{a\}$. It is adjacent to $\mu_3\in M_2$, and by (ii) we have $\mu_3\ra q$. Either $q\in L$ or $q\in A_1$.
+
+If $q\in L$, then $(\mu_3,q)$ is a $P$-arc avoiding $a$. By \eqref{eq:meets} it meets $f_4$, so $q$ is on $f_4$. This is impossible, because $f_4$ lies in $M_2\cup Y_2$ and $q\in X_2$.
+
+If $q\in A_1$, then by Lemma~\ref{lem:mid} $q$ has two out-neighbours $y,y'\in Y_1$. The $P$-paths $(\mu_3,q,y)$ and $(\mu_3,q,y')$ avoid $a$ and hence meet $f_4$. Again $q$ is not on $f_4$. So $y$ and $y'$ are both on $f_4$, which means that $\{y,y'\}=\{\mu_4,v_4\}$. In particular $q\ra\mu_4$, contrary to (ii).
+
+\emph{Case (a), $\mu_3\in B_2$.} By Lemma~\ref{lem:mid}, $\mu_3$ has at least two in-neighbours in $X_2$, so at least one in $X_2\sm\{a\}$. This contradicts (ii).
+
+\emph{Case (b).} Here $\mu_3\in M$. It has at least four in-neighbours, and none of them is a terminal or in $M$. By (ii) none is in $L=X_2\sm\{a\}$. So they are all in $\{a\}\cup K\cup Z$. As $|Z|\le 1$, there are two in-neighbours $p\ne p'$ in $K$. Choose $l\in L$. Then $l$ is adjacent to $\mu_3$, and $\mu_3\ra l$ by (ii). So $(p,\mu_3,l)$ and $(p',\mu_3,l)$ are $P$-paths avoiding $a$, and they meet $f_4$. Since $\mu_3$ is
+on $f_3$ and $l\in X_2$, neither of these two is on $f_4$. So $p$ and $p'$ are both on $f_4$. But $f_4$ has at most one vertex outside $M$, a contradiction.
+
+So $f_3$ has only one vertex, and so has $f_4$. By swap the same holds for $f_1$ and $f_2$. Therefore $a$ dominates the four distinct vertices $y_1,y_2\in Y_1$ and $v_3,v_4\in Y_2$.
+
+\paragraph{Step 4: the position of the four vertices.} By \eqref{eq:two} there are a short $P$-path $\wh P$ and a short $Q$-path $\wh Q$ that avoid $a$. By \eqref{eq:meets}, $v_3,v_4\in V(\wh P)$ and $y_1,y_2\in V(\wh Q)$. The vertices of $\wh P$ that can be in $Y_2$ are its first vertex, if it is in $K$, its middle, if it is in $B_1$, and its last vertex, if it is in $Z$. The vertices of $\wh Q$ that can be in $Y_1$ are its
+first vertex, if it is in $L$, its middle, if it is in $B_2$, and its last vertex, if it is in $Z$.
+
+In Case (b) there are no sets $B_1,B_2$. So one of $v_3,v_4$ is in $Z$ and one of $y_1,y_2$ is in $Z$. As $|Z|\le1$, these are equal, but the four vertices are distinct. This contradiction shows that $U=\varnothing$ \textbf{in Case (b)}. In the rest of the proof of the lemma we are in Case (a).
+
+\emph{None of the four vertices is in $Z$.} Suppose that $b\in Z$ is one of $v_3,v_4$. Then $Z=\{b\}$, and $b$ is not one of $y_1,y_2$. So $\{y_1,y_2\}=\{l,p\}$, where $l\in L$ is the first vertex of $\wh Q$ and $p\in B_2$ is its middle; in particular $l\ra p$. The arc $(a,b)$ is a $P$-arc and also a $Q$-arc, since $a\in X_1\cap X_2$ and $b\in Y_1\cap Y_2$. The other one of $v_3,v_4$ is the first vertex or the middle of $\wh P$.
+\begin{itemize}[nosep]
+\item If it is the first vertex $k\in K$ of $\wh P$, then $k$ and $p$ are adjacent, because $k\in Y_2$ and $p\in M_2$. By (i), $k\nra p$. So $p\ra k$, and $(a,b)\pq(l,p,k)$.
+\item If it is the middle $q\in B_1$ of $\wh P$, let $x$ be the first vertex of $\wh P$, so $x\ra q$. The vertices $l\in Y_1$ and $q\in M_1$ are adjacent, and $l\nra q$ by (ii). So $q\ra l$, and $(x,q,l)\pq(a,b)$.
+\end{itemize}
+Both are contradictions. By swap, none of $y_1,y_2$ is in $Z$.
+
+\emph{Conclusion of Step 4.} So $\{v_3,v_4\}=\{k,q\}$, where $k\in K$ is the first vertex and $q\in B_1$ the middle of $\wh P$, and $\{y_1,y_2\}=\{l,p\}$, where $l\in L$ is the first vertex and $p\in B_2$ the middle of $\wh Q$. Hence $k\ra q$ and $l\ra p$. The vertices $k$ and $p$ are adjacent and $k\nra p$ by (i); so $p\ra k$. The vertices $l$ and $q$ are adjacent and $l\nra q$ by (ii); so $q\ra l$. This gives the
+$P$-paths $(a,l)$, $(a,p)$, $(k,q,l)$ and the $Q$-paths $(a,q)$, $(a,k)$, $(l,p,k)$.
+
+\paragraph{Step 5: the in-neighbours of $q$.} The vertex $q\in B_1$ receives no arc from a terminal or from $M_1$. It has at least four in-neighbours, so there is an in-neighbour $z\notin\{a,k,p\}$. We go through the possible positions of $z$.
+\begin{itemize}[nosep]
+\item $z\in L$. Then $z\ne l$ since $l\nra q$, and $(a,l)\pq(z,q)$.
+\item $z\in K\cup A_2$. Then $(z,q,l)\pq(a,k)$.
+\item $z\in B_2$. By Lemma~\ref{lem:mid}, $z$ has an in-neighbour $u\in X_2\sm\{a\}$. If $u\neq l$, then $(a,l)\pq(u,z,q)$. If $u=l$, then $(a,p)\pq(l,z,q)$.
+\end{itemize}
+All these are contradictions. The only remaining possibility is $z\in Z$. So $Z=\{b\}$ with $b\ra q$.
+
+Let $\rev{D}$ be the digraph obtained from $D$ by reversing all arcs. As listed under ``Reversal'' above, the set called $U$ for $\rev{D}$ is $Z=\{b\}$, the set called $Z$ for $\rev{D}$ is $U=\{a\}$, and the set called $L$ for $\rev{D}$ is $K$. Steps 2--4 only used that $|U|=1$ and $|Z|\leq 1$, so they hold for $\rev{D}$ with $b$ in the role of $a$. By Steps~3 and~4, $a$ dominates a vertex of $L$ in $D$, namely the vertex $l\in\{y_1,y_2\}$. The same statement for $\rev{D}$ says that in $\rev{D}$ the vertex $b$ dominates some vertex $k'\in K$. In $D$ this means $k'\ra b$. Since $k'\in K\subseteq X_1$ and $b\in Z\subseteq Y_1$, the arc $(k',b)$ is a $P$-arc,
+and $(k',b)\pq(a,q)$. This last contradiction shows that $U=\varnothing$. By reversal $Z=\varnothing$, and Lemma~\ref{lem:UZ} is proved. \qed
+
+\medskip
+From now on we have
+\begin{align*}
+\text{Case (a):}\quad & W=K\cup L\cup A_1\cup A_2\cup B_1\cup B_2,\\
+& X_1=K\cup A_2,\quad Y_1=L\cup B_2,\quad X_2=L\cup A_1,\quad Y_2=K\cup B_1;\\
+\text{Case (b):}\quad & W=K\cup L\cup M,\quad X_1=Y_2=K,\quad Y_1=X_2=L .
+\end{align*}
+In both cases an arc from $K$ to $L$ is a $P$-arc and an arc from $L$ to $K$ is a $Q$-arc.
+
+\subsection{An alternating 4-cycle}
+
+\begin{lemma}\label{lem:cycle}
+Suppose that there are distinct $k_1,k_2\in K$ and distinct $l_1,l_2\in L$ with $k_1\ra l_1\ra k_2\ra l_2\ra k_1$. Then $W=\{k_1,k_2,l_1,l_2\}$.
+\end{lemma}
+\begin{proof}
+We have the $P$-arcs $(k_1,l_1)$, $(k_2,l_2)$ and the $Q$-arcs $(l_1,k_2)$, $(l_2,k_1)$. Call these four vertices the \emph{core}. Suppose that $W$ contains further vertices, and let $e$ be one of them.
+
+\emph{$e\in K$.} Each of the four possible arcs between $e$ and $\{l_1,l_2\}$ gives a contradiction:
+\[
+\begin{aligned}
+e\ra l_1&:\; (e,l_1)\pq(l_2,k_1);&\qquad
+e\ra l_2&:\; (e,l_2)\pq(l_1,k_2);\\
+l_1\ra e&:\; (k_2,l_2)\pq(l_1,e);&
+l_2\ra e&:\; (k_1,l_1)\pq(l_2,e).
+\end{aligned}
+\]
+So $e$ is adjacent to neither $l_1$ nor $l_2$, and $e,l_1,l_2$ are in one class. By swap, every further vertex of $L$ is in one class with $k_1$ and $k_2$.
+
+\emph{$e\in A_1$.} Then $e\in M_1\cap X_2$ is adjacent to all core vertices. We have $e\nra k_1$ and $e\nra k_2$, because of $(k_2,l_2)\pq(e,k_1)$ and $(k_1,l_1)\pq(e,k_2)$. So $k_1\ra e$ and $k_2\ra e$. Then $e\nra l_1$ and $e\nra l_2$, because of $(k_2,e,l_1)\pq(l_2,k_1)$ and $(k_1,e,l_2)\pq(l_1,k_2)$. So $e$ is dominated by all four core vertices and dominates none of them. By swap the same holds for $e\in A_2$. By reversal, each $e\in B_1\cup B_2$
+dominates all four core vertices and is dominated by none.
+
+\emph{$e\in M$ (Case (b)).} Again $e$ is adjacent to all core vertices. Suppose first that $k_1\ra e$. Then we get, one after the other,
+\begin{align*}
+e&\nra l_2 \text{ by } (k_1,e,l_2)\pq(l_1,k_2), &\text{so } l_2&\ra e;&
+e&\nra k_2 \text{ by } (k_1,l_1)\pq(l_2,e,k_2), &\text{so } k_2&\ra e;\\
+e&\nra l_1 \text{ by } (k_2,e,l_1)\pq(l_2,k_1), &\text{so } l_1&\ra e;&
+e&\nra k_1 \text{ by } (k_2,l_2)\pq(l_1,e,k_1). &&
+\end{align*}
+So $e$ is dominated by the whole core and dominates none of it. If $k_1\nra e$, then $e\ra k_1$ and, one after the other,
+\begin{align*}
+l_1&\nra e \text{ by } (k_2,l_2)\pq(l_1,e,k_1), &\text{so } e&\ra l_1;&
+k_2&\nra e \text{ by } (k_2,e,l_1)\pq(l_2,k_1), &\text{so } e&\ra k_2;\\
+l_2&\nra e \text{ by } (k_1,l_1)\pq(l_2,e,k_2), &\text{so } e&\ra l_2.&&&&
+\end{align*}
+So $e$ dominates the whole core and is dominated by none of it.
+
+Let $I$ be the set of further vertices outside $K\cup L$ that are dominated by the core, and let $O$ be the set of those that dominate the core. So $I=A_1\cup A_2$ and $O=B_1\cup B_2$ in Case (a), and $I\cup O=M$ in Case (b). Let $K'=K\sm\{k_1,k_2\}$ and $L'=L\sm\{l_1,l_2\}$.
+
+\emph{No arc leaves $I$.} Vertices of $I$ send no arc to a terminal, and none to the core. Let $e\in I$.
+\begin{itemize}[nosep]
+\item Let $f\in O$ and $e\ra f$. In Case (b), $e$ and $f$ are both in $M$, which is independent. In Case (a) the same argument excludes $e\in A_1,f\in B_1$ and $e\in A_2,f\in B_2$. If $e\in A_1$ and $f\in B_2$, then $(k_1,e,f)\pq(l_1,k_2)$. If $e\in A_2$ and $f\in B_1$, then $(k_2,l_2)\pq(l_1,e,f)$.
+\item Let $k'\in K'$ and $e\ra k'$. If $e\in A_1$, then $(k_1,l_1)\pq(e,k')$. If $e\in A_2\cup M$, then $(k_2,l_2)\pq(l_1,e,k')$.
+\item Arcs from $I$ to $L'$ are excluded by swap.
+\end{itemize}
+Since $D$ is strong, $I=\varnothing$. By reversal $O=\varnothing$.
+
+\emph{Conclusion.} So all further vertices are in $K'\cup L'$. Suppose that $k'\in K'$ and $l'\in L'$. Then $k'$ is in the class of $l_1$, and $l'$ is in the class of $k_1$. These classes are different since $k_1\ra l_1$. So $k'$ and $l'$ are adjacent. But $k'\ra l'$ gives $(k',l')\pq(l_1,k_2)$, and $l'\ra k'$ gives $(k_1,l_1)\pq(l',k')$. Hence one of $K',L'$ is empty, and by swap we may assume that $L'=\varnothing$ and
+$K'\neq\varnothing$. Consider the in-neighbours of $l_1$. The only terminals among them are $s_2$ and $t_2$. The vertex $l_1$ is not adjacent to $l_2$ or to the vertices of $K'$, as they are in the same class. Finally $k_2\nra l_1$ because of $(k_2,l_1)\pq(l_2,k_1)$. So $l_1$ has at most three in-neighbours, $s_2,t_2,k_1$. This contradicts that $D$ is $4$-strong.
+\end{proof}
+
+\subsection{Case (b) is impossible}\label{sec:caseb}
+In Case (b) all four terminals are in the same class. The out-neighbours of $s_1$ are therefore in $X_1=K$, and those of $s_2$ are in $X_2=L$. So $|K|\ge4$ and $|L|\ge4$.
+
+Suppose that there is a short $P$-path with a middle $m\in M$. Let
+\[K^-=N^-(m)\cap K,\quad K^+=N^+(m)\cap K,\quad L^-=N^-(m)\cap L,\quad L^+=N^+(m)\cap L .\]
+Then $K^-$ and $L^+$ are not empty. By \eqref{eq:two} there is a short $Q$-path $\wh Q$ that avoids $m$. Let $l'\in L$ be its first and $k'\in K$ its last vertex. For all $k\in K^-$ and $l\in L^+$ the $P$-path $(k,m,l)$ meets $\wh Q$, so $k=k'$ or $l=l'$. Hence $K^-=\{k'\}$ or $L^+=\{l'\}$.
+\begin{itemize}[nosep]
+\item If $K^-=\{k'\}$, then $m$ dominates $K\sm\{k'\}$, because $m$ is adjacent to all of $K$. So $|K^+|\ge3$. The at least four in-neighbours of $m$ are in $K^-\cup L^-$, so $|L^-|\ge3$.
+\item If $L^+=\{l'\}$, then $L\sm\{l'\}$ dominates $m$, so $|L^-|\ge3$. The at least four out-neighbours of $m$ are in $L^+\cup K^+$, so $|K^+|\ge 3$.
+\end{itemize}
+In both cases $|L^-|,|K^+|\geq 3$. Let $\wh P$ be a short $P$-path that avoids $m$. It has one vertex in $K$ and one in $L$. So we can choose $l\in L^-$ and $k\in K^+$ that are not on $\wh P$, and then $\wh P\pq(l,m,k)$. This is a contradiction.
+
+So no short $P$-path has a middle. By swap, no short $Q$-path has a middle. Hence there are two disjoint $P$-arcs $(k_1,l_1)$ and $(k_2,l_2)$, and two disjoint $Q$-arcs, each of which meets both $P$-arcs. A $Q$-arc goes from $L$ to $K$. So the two $Q$-arcs are $(l_1,k_2)$ and $(l_2,k_1)$. By Lemma~\ref{lem:cycle}, $|W|=4$. But $|W|\ge|K|+|L|\ge8$. So Case (b) is impossible, and \textbf{from now on we are in Case (a).}
+
+\subsection{A forbidden configuration in Case (a)}
+
+\begin{lemma}\label{lem:hub}
+There are no $m\in A_1$, $p\in B_2$ and distinct $k_0,k_1\in K$ with $k_0\ra m\ra k_1\ra p\ra k_0$.
+\end{lemma}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[scale=1]
+\node[v] (k0) at (-2,0) {$k_0$}; \node[v] (k1) at (2,0) {$k_1$}; \node[v] (m) at (0,1) {$m$}; \node[v] (p) at (0,-1) {$p$};
+\draw[a] (k0) -- (m); \draw[a] (m) -- (k1); \draw[a] (k1) -- (p); \draw[a] (p) -- (k0);
+\node[font=\small,right=2pt of k1] {$\in K$}; \node[font=\small,left=2pt of k0] {$\in K$}; \node[font=\small,above=0pt of m] {$\in A_1$}; \node[font=\small,below=0pt of p] {$\in B_2$};
+\end{tikzpicture}
+\caption{The configuration of Lemma~\ref{lem:hub}. Here $(k_1,p)$ is a $P$-arc and $(m,k_1)$ is a $Q$-arc.}
+\label{fig:hub}
+\end{figure}
+\begin{proof}
+Suppose that such vertices exist (Figure~\ref{fig:hub}). Then $(k_1,p)$ is a $P$-arc and $(m,k_1)$ is a $Q$-arc. Let $\tau$ be the operation ``reversal, then swap''. It maps $K$ to $K$, $L$ to $L$, and exchanges $A_1$ with $B_2$ and $A_2$ with $B_1$. After $\tau$ the configuration is of the same kind, with $p$ in the role of $m$ and $m$ in the role of $p$. So for every statement that we prove we may also use its image under $\tau$.
+
+\emph{Step 1. For $e\in K\sm\{k_1\}$ we have $e\ra m$, $m\nra e$, $p\ra e$, $e\nra p$.} The vertex $e$ is adjacent to $m\in M_1$ and to $p\in M_2$. The arc $m\ra e$ gives $(k_1,p)\pq(m,e)$, and the arc $e\ra p$ gives $(e,p)\pq(m,k_1)$.
+
+\emph{Step 2. $A_1=\{m\}$, $B_2=\{p\}$ and $L\ne\varnothing$.} Suppose that $e\in A_1\sm\{m\}$. It is adjacent to $k_0$. The arc $e\ra k_0$ gives $(k_1,p)\pq(e,k_0)$. So $k_0\ra e$. By Lemma~\ref{lem:mid}, $e$ has an out-neighbour $y\in Y_1$, and $(k_0,e,y)\pq(m,k_1)$, a contradiction. So $A_1=\{m\}$, and by $\tau$ we get $B_2=\{p\}$. Hence $Y_1=L\cup\{p\}$. As $m$ has at least two out-neighbours in $Y_1$, the set $L$ is not empty.
+
+\emph{Step 3. $L\cup(K\sm\{k_1\})$ is contained in one class $C'$.} Let $l\in L$ and $e\in K\sm\{k_1\}$. The arc $e\ra l$ gives $(e,l)\pq(m,k_1)$, and the arc $l\ra e$ gives $(k_1,p)\pq(l,e)$. So $l$ and $e$ are not adjacent. Both sets are non-empty ($k_0\in K\sm\{k_1\}$), so all their vertices are in one class.
+
+\emph{Step 4. $A_2=\varnothing$ and $B_1=\varnothing$.} Suppose that $e\in A_2$, and let $l\in L$. They are adjacent. The arc $e\ra l$ gives $(e,l)\pq(m,k_1)$. So $l\ra e$ and $e$ sends no arc to $L$. If $e\ra k'$ with $k'\in K\sm\{k_1\}$, then $(k_1,p)\pq(l,e,k')$. If $e\ra b'$ with $b'\in B_1$, then $(k_1,p)\pq(l,e,b')$. The vertex $e$ has no arcs to terminals or to $M_2=A_2\cup B_2$. So all out-neighbours of $e$ are in
+$\{m,k_1\}$, but $e$ has at least four. This contradiction shows $A_2=\varnothing$, and $B_1=\varnothing$ follows by $\tau$.
+
+\emph{Step 5. Conclusion.} By Steps 1, 2 and 4, the out-neighbours of $m$ are in $\{k_1,p\}\cup L$. So $m$ has at least two out-neighbours in $L$. By $\tau$, $p$ has at least two in-neighbours in $L$. We claim that $k_1$ is not adjacent to any $l\in L$. If $k_1\ra l$, choose an in-neighbour $u\in L\sm\{l\}$ of $p$; then $(k_1,l)\pq(u,p,k_0)$. If $l\ra k_1$, choose an out-neighbour $y\in L\sm\{l\}$ of $m$; then
+$(k_0,m,y)\pq(l,k_1)$. So $k_1$ is in the class $C'$ of Step~3, and $K\cup L\subseteq C'$. Now consider the in-neighbours of $k_0$. The only terminals among them are $s_1,t_1$. None is in $K\cup L$. By Step~1, $m\nra k_0$. So the in-neighbours are among $s_1,t_1,p$, a contradiction.
+\end{proof}
+
+\subsection{Short paths have no middle}\label{sec:nomid}
+
+\begin{lemma}\label{lem:nomid}
+In Case (a) no short $P$-path and no short $Q$-path has a middle.
+\end{lemma}
+The proof takes the whole subsection. Suppose that the lemma is false. By swap we may assume that some short $P$-path has a middle $m$. This is a vertex of $M_1=A_1\cup B_1$, and by reversal we may assume that $m\in A_1$. Let
+\[X_m=N^-(m)\cap X_1\ne\varnothing,\qquad Y_m=N^+(m)\cap Y_1,\qquad |Y_m|\ge 2 \text{ by Lemma~\ref{lem:mid}}.\]
+For all $x\in X_m$, $y\in Y_m$ the path $(x,m,y)$ is a $P$-path. Every vertex of $X_1$ is adjacent to $m$; if it is not in $X_m$, it is dominated by $m$.
+
+\begin{claim}\label{cl:o1}
+If a $Q$-path avoids $m$, then it contains all of $X_m$ or all of $Y_m$.
+\end{claim}
+\begin{proof}
+Otherwise it misses some $x\in X_m$ and some $y\in Y_m$, and hence it is disjoint from $(x,m,y)$.
+\end{proof}
+
+\begin{claim}\label{cl:o2}
+If $m\ra k$ with $k\in K$, then every short $P$-path that avoids $m$ starts in $k$. So $m$ has at most one out-neighbour in $K$.
+\end{claim}
+\begin{proof}
+The $Q$-arc $(m,k)$ meets every short $P$-path that avoids $m$. So $k\in X_1$ is on this path and is its unique vertex in $X_1$. A short $P$-path avoiding $m$ exists by \eqref{eq:two}.
+\end{proof}
+
+\begin{claim}\label{cl:o3}
+Every short $Q$-path that avoids $m$ contains all of $X_m$.
+\end{claim}
+\begin{proof}
+Suppose that a short $Q$-path $\wh Q$ avoids $m$ and does not contain $X_m$.
+
+\emph{Step 1. $\wh Q=(q_1,\nu,q_2)$ with $q_1\in L$, $\nu\in B_2$ and $Y_m=\{q_1,\nu\}$. In particular $m\ra q_1$ and $m\ra\nu$.} By Claim~\ref{cl:o1}, $\wh Q$ contains $Y_m$, and $|Y_m|\ge2$. The vertices of $\wh Q$ that can be in $Y_1$ are the first one, if it is in $L$, and the middle, if it is in $B_2$. So both are in $Y_1$, and they form $Y_m$.
+
+\emph{Step 2. $m$ has an out-neighbour in $A_2$.} The out-neighbours of $m$ are in $X_1\cup Y_1$, hence in $\{q_1,\nu\}\cup K\cup A_2$. There are at least four, and by Claim~\ref{cl:o2} at most one of them is in $K$.
+
+\emph{Step 3. If $e\in A_2$ and $m\ra e$, then $X_m=\{e\}$.} The vertices $e\in M_2$ and $q_1\in X_2$ are adjacent. The arc $e\ra q_1$ gives $(e,q_1)\pq(m,\nu,q_2)$. So $q_1\ra e$. By Lemma~\ref{lem:mid}, $e$ has two out-neighbours $v\neq v'$ in $Y_2$. The $Q$-paths $(q_1,e,v)$ and $(q_1,e,v')$ avoid $m$ and $\nu$. As $\nu\in Y_m$, they do not contain $Y_m$. By Claim~\ref{cl:o1} both contain $X_m$, so $X_m\subseteq\{q_1,e\}$. As $q_1\notin X_1$, we get $X_m=\{e\}$.
+
+\emph{Step 4. Conclusion.} By Step~3, $m$ has only one out-neighbour $e$ in $A_2$. So by the count in Step~2, $m$ has exactly four out-neighbours, $q_1,\nu,e$ and some $k\in K$. Let $v\ne v'$ be out-neighbours of $e$ in $Y_2$, and let $\wh P$ be a short $P$-path that avoids $m$. By Claim~\ref{cl:o2} it starts in $k$, so it does not contain $e\in X_1$. It meets the $Q$-paths $(m,e,v)$ and $(m,e,v')$, so it contains $v$ and $v'$. The vertices of $\wh P$ that can be in $Y_2$ are $k$ and its middle, if it is in $B_1$. So $\wh P=(k,\mu,\wh y)$ with
+$\mu\in B_1$ and $\{v,v'\}=\{k,\mu\}$. In particular $e\ra\mu$, and $(e,\mu,\wh y)\pq(m,k)$. This is a contradiction.
+\end{proof}
+
+We now distinguish whether $m$ has an out-neighbour in $K$ (Case 1) or not (Case 2). Each case has two subcases. In all of them we use \eqref{eq:two} to choose a short $P$-path $\wh P$ and a short $Q$-path $\wh Q$ that avoid $m$. Table~\ref{tab:cases} is an overview. It is not needed for the proof, but it shows where each case ends.
+
+\begin{table}[!t]
+\centering\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{.9cm}>{\raggedright\arraybackslash}p{3.8cm}>{\raggedright\arraybackslash}p{4.9cm}>{\raggedright\arraybackslash}p{5.0cm}@{}}
+\toprule
+Case & Assumption & What is shown & Final contradiction\\ \midrule
+1 & $m\ra k_1$ for some $k_1\in K$ & every short $P$-path avoiding $m$ starts in $k_1$ & in the four subcases below\\
+1.1 & $X_m$ contains $k_0\in K\sm\{k_1\}$ & $K=\{k_0,k_1\}$; every short $Q$-path avoiding $m$ ends in $k_0$; $\wh Q=(q_1,k_0)$ with $q_1$ on $\wh P$ & in 1.1.1 and 1.1.2\\
+1.1.1 & $q_1=l\in L$ & $W=\{k_0,k_1,m\}\cup L$; $k_0$ is adjacent to each $l'\in L\sm\{l\}$ & $(k_0,l')\pq(m,k_1)$ or $(k_1,l)\pq(l',k_0)$\\
+1.1.2 & $q_1=m'\in A_1\sm\{m\}$ & $A_2=B_1=B_2=\varnothing$; $K\cup L$ is contained in one class & $k_0$ has at most three in-neighbours, $s_1,t_1,m'$\\
+1.2 & $X_m\cap K\subseteq\{k_1\}$ & $K=\{k_1\}$, $Y_2=\{k_1\}\cup B_1$ & in 1.2.1 and 1.2.2\\
+1.2.1 & some $e\in X_m\cap A_2$ & $X_m=\{e\}$, $L=\varnothing$, $q_1=b\in A_1$, $\wh y\in B_2$ & the $Q$-path $(b,\wh y,b_1)$ avoids $m$ and $e$, against Claim~\ref{cl:o3}\\
+1.2.2 & $X_m\cap A_2=\varnothing$ & $X_m=\{k_1\}$, $A_2=\varnothing$ & $|X_1|=1$, against \eqref{eq:two}\\ \midrule
+2 & $m$ has no out-neighbour in $K$ & $K\subseteq X_m$, $|K|\le1$, $A_2\ne\varnothing$ & in 2.1 and 2.2\\
+2.1 & some $e\in X_m\cap A_2$ & $X_m=\{e\}$, $K=L=\varnothing$, $\wh y\in B_2$; $B_1$ dominates $\wh y$ & $(e,v,\wh y)\pq(m,e',v'')$\\
+2.2 & $X_m\cap A_2=\varnothing$ & $X_m=K=\{k\}$; every short $Q$-path avoiding $m$ ends in $k$; $Y_1=\{q_1,\nu\}$ & $(e,q_1)\pq(m,\nu,k)$\\
+\bottomrule
+\end{tabular}
+\caption{The cases in the proof of Lemma~\ref{lem:nomid}. Here $m\in A_1$ is the middle of a short $P$-path, $\wh P$ and $\wh Q=(q_1,\dots)$ are a short $P$-path and a short $Q$-path that avoid $m$, and $\wh y$ is the last vertex of $\wh P$. A pair $P\pq Q$ in the last column is a disjoint pair as forbidden by \eqref{eq:star}. The other letters are introduced in the cases.}
+\label{tab:cases}
+\end{table}
+
+\subsubsection*{Case 1: $m\ra k_1$ for some $k_1\in K$.}
+By Claim~\ref{cl:o2}, $k_1$ is the only out-neighbour of $m$ in $K$, and every short $P$-path avoiding $m$ has the form
+\[\wh P=(k_1,\wh y)\quad\text{or}\quad\wh P=(k_1,b,\wh y),\qquad b\in M_1\sm\{m\},\ \wh y\in Y_1 .\]
+Moreover $K\sm\{k_1\}\subseteq X_m$.
+
+\subsubsection*{Case 1.1: $X_m$ contains a vertex $k_0\in K\sm\{k_1\}$.}
+A short $Q$-path has at most one vertex in $K$, namely its last vertex. So Claim~\ref{cl:o3} gives $X_m\cap K=\{k_0\}$, hence $K=\{k_0,k_1\}$, and
+\begin{equation}\label{eq:o4}
+\text{\emph{every short $Q$-path that avoids $m$ ends in $k_0$.}}
+\end{equation}
+
+\emph{The path $\wh Q$ has no middle.} Let $q_1$ be the first vertex of $\wh Q$ and suppose that $\wh Q=(q_1,\nu,k_0)$. If $\nu\in A_2$, then by Lemma~\ref{lem:mid} $\nu$ has an out-neighbour $v\in Y_2\sm\{k_0\}$, and $(q_1,\nu,v)$ contradicts \eqref{eq:o4}. So $\nu\in B_2$. This vertex is adjacent to $k_1\in Y_2$. If $\nu\ra k_1$, then $(q_1,\nu,k_1)$ contradicts \eqref{eq:o4}. So $k_1\ra\nu$. Now $k_0\ra m\ra k_1\ra\nu\ra k_0$,
+contrary to Lemma~\ref{lem:hub}. Hence $\wh Q=(q_1,k_0)$ and $q_1\ra k_0$, with $q_1\in L\cup A_1$.
+
+The paths $\wh P$ and $\wh Q=(q_1,k_0)$ have a common vertex. It is not $k_0$, because the only vertex of $\wh P$ in $X_1$ is $k_1$. So $q_1$ is on $\wh P$. If $q_1\in L$, then $q_1=\wh y$. If $q_1\in A_1$, then $q_1=b$. We treat these two possibilities separately.
+
+\medskip
+\noindent\textbf{Case 1.1.1: $q_1=\wh y=l\in L$.} Then $l\ra k_0$, and since $(l,k_0)$ is a $Q$-arc,
+\begin{equation}\label{eq:lk0}
+\text{\emph{every $P$-path meets $\{l,k_0\}$.}}
+\end{equation}
+\begin{itemize}
+\item $X_m=\{k_0\}$. If $x'\in X_m\sm\{k_0\}$, choose $y\in Y_m\sm\{l\}$; then $(x',m,y)$ contradicts \eqref{eq:lk0}.
+\item $A_2=\varnothing$. Let $e\in A_2$. As $e\notin X_m$, we have $m\ra e$. Let $v\ne v'$ be out-neighbours of $e$ in $Y_2$. The $Q$-paths $(m,e,v)$ and $(m,e,v')$ meet $\wh P$, which contains neither $m$ nor $e$. So $v,v'\in V(\wh P)\cap Y_2\subseteq\{k_1,b\}$. Hence $\wh P=(k_1,b,l)$ with $b\in B_1$ and $e\ra b$, and $(e,b,l)\pq(m,k_1)$.
+\item $B_2=\varnothing$. Let $p'\in B_2$. It is adjacent to $k_1\in Y_2$. The $P$-arc $(k_1,p')$ would contradict \eqref{eq:lk0}. So $p'\ra k_1$. By Lemma~\ref{lem:mid}, $p'$ has an in-neighbour $u\in X_2\sm\{m\}$. The $Q$-path $(u,p',k_1)$ contradicts \eqref{eq:o4}.
+\end{itemize}
+So $X_1=\{k_0,k_1\}$ and $Y_1=L$. The out-neighbours of $m$ are in $X_1\cup Y_1$, and $k_0$ is not one of them. So they are in $\{k_1\}\cup L$, and $|L|\ge3$.
+\begin{itemize}
+\item $B_1=\varnothing$. Let $b'\in B_1$ and $l'\in L\sm\{l\}$. By Lemma~\ref{lem:mid}, $b'$ has two in-neighbours in $X_1=\{k_0,k_1\}$, so $k_0\ra b'$. The vertices $b'$ and $l'$ are adjacent. The $Q$-arc $(l',b')$ would contradict \eqref{eq:o4}. So $b'\ra l'$, and $(k_0,b',l')\pq(m,k_1)$.
+\item $A_1=\{m\}$. Let $m'\in A_1\sm\{m\}$. It is adjacent to $k_1$. The $Q$-arc $(m',k_1)$ would contradict \eqref{eq:o4}. So $k_1\ra m'$. By Lemma~\ref{lem:mid}, $m'$ has an out-neighbour $l''\in L\sm\{l\}$. The $P$-path $(k_1,m',l'')$ contradicts \eqref{eq:lk0}.
+\end{itemize}
+So $W=\{k_0,k_1,m\}\cup L$ and $\wh P=(k_1,l)$. Let $l'\in L\sm\{l\}$. The $Q$-arc $(l',k_1)$ would contradict \eqref{eq:o4}, and the $P$-arc $(k_1,l')$ would contradict \eqref{eq:lk0}. So $k_1$ and $l'$ are in the same class. Also $l\nra k_1$ by \eqref{eq:o4}. So the in-neighbours of $k_1$ are among $s_1,t_1,m,k_0$. There are at least four, hence $k_0\ra k_1$. So $k_0$ is not in the class of $k_1$ and $l'$, and
+$k_0$ and $l'$ are adjacent. If $k_0\ra l'$, then $(k_0,l')\pq(m,k_1)$. If $l'\ra k_0$, then $(k_1,l)\pq(l',k_0)$. Both are contradictions.
+
+\medskip
+\noindent\textbf{Case 1.1.2: $q_1=b=m'\in A_1\sm\{m\}$.} Then $k_1\ra m'\ra\wh y$ and $m'\ra k_0$. We have the $Q$-arcs $(m,k_1)$ and $(m',k_0)$. Let $Y'=N^+(m')\cap Y_1$; then $|Y'|\ge2$ by Lemma~\ref{lem:mid}. We have the $P$-paths $(k_0,m,y)$ with $y\in Y_m$ and $(k_1,m',y')$ with $y'\in Y'$.
+\begin{itemize}
+\item $A_2=\varnothing$. Let $e\in A_2$. It is adjacent to $m$. If $e\ra m$, then $(e,m,y)\pq(m',k_0)$ for $y\in Y_m$. So $m\ra e$. By Lemma~\ref{lem:mid}, $e$ has an out-neighbour $v\in Y_2\sm\{k_1\}$, and $(k_1,m',y')\pq(m,e,v)$ for $y'\in Y'$. (Recall that $Y_1\cap Y_2=Z=\varnothing$, so $y'\neq v$.)
+\item $B_2=\varnothing$. Let $p\in B_2$. It is adjacent to $k_1$. If $k_1\ra p$, then $(k_1,p)\pq(m',k_0)$. So $p\ra k_1$. By Lemma~\ref{lem:mid}, $p$ has an in-neighbour $u\in X_2\sm\{m\}$, and $(u,p,k_1)$ contradicts \eqref{eq:o4}.
+\end{itemize}
+So $X_1=\{k_0,k_1\}$ and $Y_1=L$, and $|L|\geq 2$ by \eqref{eq:two}. Let $l\in L$. We have $l\nra k_1$ by \eqref{eq:o4}. If $l\ra k_0$, then $(k_1,m',y')\pq(l,k_0)$ for $y'\in Y'\sm\{l\}$. If $k_0\ra l$, then $(k_0,l)\pq(m,k_1)$. If $k_1\ra l$, then $(k_1,l)\pq(m',k_0)$. So $l$ is adjacent to neither $k_0$ nor $k_1$, and $L\cup\{k_0,k_1\}$ is contained in one class.
+
+Now consider the in-neighbours of $k_0$ in $W$. They are in $A_1\cup B_1$. The vertex $m$ is not among them, by Claim~\ref{cl:o2}. If $m''\in A_1\sm\{m,m'\}$ and $m''\ra k_0$, then $(k_1,m',y')\pq(m'',k_0)$. Finally $B_1=\varnothing$: let $b'\in B_1$ and $l\in L$. By Lemma~\ref{lem:mid}, $b'$ has two in-neighbours in $X_1=\{k_0,k_1\}$, so $k_0\ra b'$. The vertices $b'$ and $l$ are adjacent. If $l\ra b'$, then
+$(k_0,m,y)\pq(l,b')$ for $y\in Y_m\sm\{l\}$. If $b'\ra l$, then $(k_0,b',l)\pq(m,k_1)$. So $B_1=\varnothing$, and the in-neighbours of $k_0$ are among $s_1,t_1,m'$. This is a contradiction, and Case 1.1 is finished.
+
+\subsubsection*{Case 1.2: $X_m\cap K\subseteq\{k_1\}$.}
+Since $K\sm\{k_1\}\subseteq X_m$, we have $K=\{k_1\}$ and $Y_2=\{k_1\}\cup B_1$.
+
+\medskip
+\noindent\textbf{Case 1.2.1: $X_m$ contains a vertex $e\in A_2$.} By Claim~\ref{cl:o3}, $\wh Q$ contains $e\in M_2$. So $\wh Q=(q_1,e,q_2)$. By Lemma~\ref{lem:mid}, $e$ has two out-neighbours $v\ne v'$ in $Y_2$. The $Q$-paths $(q_1,e,v)$ and $(q_1,e,v')$ avoid $m$, so by Claim~\ref{cl:o3} they contain $X_m$. As $q_1\in X_2=L\cup A_1$ is not in $X_1$, we get $X_m=\{e\}$.
+
+The path $\wh P$ starts in $k_1$ and does not contain $e$. It meets $(q_1,e,v)$ and $(q_1,e,v')$. So it contains $q_1$, or it contains both $v$ and $v'$. In the second case $\{v,v'\}=\{k_1,b\}$ with $b\in B_1$, so $e\ra b$ and $(e,b,\wh y)\pq(m,k_1)$, a contradiction. So $q_1$ is on $\wh P$, which means that $q_1=\wh y\in L$ or $q_1=b\in A_1$.
+
+At least one of $v,v'$ is in $B_1$; call it $b_1$. Let $y\in Y_1$. It is adjacent to $b_1$. If $b_1\ra y$, then $(e,b_1,y)\pq(m,k_1)$. So $y\ra b_1$ for all $y\in Y_1$. If there is a vertex $l\in L$, then the $Q$-arc $(l,b_1)$ avoids $m$ and does not contain $X_m=\{e\}$, contrary to Claim~\ref{cl:o3}. So $L=\varnothing$. Hence $q_1=b\in A_1$ and $\wh y\in B_2$, and $b\ra\wh y\ra b_1$. The $Q$-path $(b,\wh y,b_1)$ avoids $m$ and does not
+contain $e$, again contrary to Claim~\ref{cl:o3}.
+
+\medskip
+\noindent\textbf{Case 1.2.2: $X_m\cap A_2=\varnothing$.} Then $X_m=\{k_1\}$ and $m$ dominates $A_2$. Suppose that $e\in A_2$, with out-neighbours $v\neq v'$ in $Y_2$. The $Q$-paths $(m,e,v)$ and $(m,e,v')$ meet $\wh P$, which contains neither $m$ nor $e$. So $\{v,v'\}=\{k_1,b\}$ with $b\in B_1$, and $(e,b,\wh y)\pq(m,k_1)$. Hence $A_2=\varnothing$ and $X_1=\{k_1\}$. This contradicts \eqref{eq:two}, and Case 1 is finished.
+
+\subsubsection*{Case 2: $m$ has no out-neighbour in $K$.}
+Then $K\subseteq X_m$. A short $Q$-path has at most one vertex in $K$, so $|K|\le1$ by Claim~\ref{cl:o3}. As $|X_1|=|K|+|A_2|\ge2$, we have $A_2\ne\varnothing$.
+
+\medskip
+\noindent\textbf{Case 2.1: $X_m$ contains a vertex $e\in A_2$.} Exactly as in Case 1.2.1 we get $\wh Q=(q_1,e,q_2)$ and $X_m=\{e\}$. So $K=\varnothing$, $X_1=A_2$ and $Y_2=B_1$. There are two disjoint short $P$-paths, and one of them avoids $e$. It also avoids $m$: otherwise $m$ would be its middle and its first vertex would be in $X_m=\{e\}$. We take this path as $\wh P$, and write $\wh P=(e',\wh y)$ or $\wh P=(e',b,\wh y)$, where $e'\in A_2\sm\{e\}$ and
+$b\in M_1\sm\{m\}$. As $e'\notin X_m$, we have $m\ra e'$.
+
+The vertex $e$ has at least two out-neighbours in $Y_2=B_1$. At most one of them is on $\wh P$. Let $v$ be one that is not. Then $\wh P$ meets the $Q$-path $(q_1,e,v)$ in $q_1$. So $q_1=\wh y\in L$ or $q_1=b\in A_1$.
+
+\emph{$L=\varnothing$.} Suppose that $l\in L$. It is adjacent to every $b'\in B_1$. The $Q$-arc $(l,b')$ would avoid $m$ and $e$, contrary to Claim~\ref{cl:o3}. So $b'\ra l$ for all $b'\in B_1$. By Lemma~\ref{lem:mid} each of $e$ and $e'$ has two out-neighbours in $B_1$. So we can choose $v\in N^+(e)\cap B_1$ and $v''\in N^+(e')\cap B_1$ with $v\ne v''$. Then $(e,v,l)\pq(m,e',v'')$, a contradiction.
+
+So $Y_1=B_2$, $q_1=b\in A_1\sm\{m\}$, $\wh y\in B_2$ and $b\ra\wh y$. Every $b'\in B_1$ is adjacent to $\wh y$. If $\wh y\ra b'$, then the $Q$-path $(b,\wh y,b')$ avoids $m$ and $e$, contrary to Claim~\ref{cl:o3}. So $b'\ra\wh y$ for all $b'\in B_1$. Choose $v$ and $v''$ as before. Then $(e,v,\wh y)\pq(m,e',v'')$, a contradiction.
+
+\medskip
+\noindent\textbf{Case 2.2: $X_m\cap A_2=\varnothing$.} Then $X_m=K=\{k\}$ for some vertex $k$, and $m$ dominates $A_2$. By Claim~\ref{cl:o3},
+\begin{equation}\label{eq:endk}
+\text{\emph{every short $Q$-path that avoids $m$ ends in $k$.}}
+\end{equation}
+
+\emph{$B_1$ dominates $Y_1$, and $Y_1$ sends no arc to $B_1$.} All vertices of $B_1\subseteq M_1$ are adjacent to all vertices of $Y_1=L\cup B_2$. Let $b'\in B_1$. If $l\ra b'$ with $l\in L$, then the $Q$-arc $(l,b')$ contradicts \eqref{eq:endk}. If $p\ra b'$ with $p\in B_2$, let $u\in X_2\sm\{m\}$ be an in-neighbour of $p$, which exists by Lemma~\ref{lem:mid}; then $(u,p,b')$ contradicts \eqref{eq:endk}.
+
+Now choose $e\in A_2$. It has two out-neighbours in $Y_2=\{k\}\cup B_1$, hence at least one out-neighbour $v\in B_1$. If $q\in X_2\sm\{m\}$ and $q\ra e$, then $(q,e,v)$ contradicts \eqref{eq:endk}. So $e$ has no in-neighbour in $X_2\sm\{m\}$. For every $y\in Y_1$ the path $(e,v,y)$ is a $P$-path. It meets $\wh Q$.
+
+By \eqref{eq:endk}, $\wh Q=(q_1,k)$ or $\wh Q=(q_1,\nu,k)$. The middle, if it exists, is not $e$, because $q_1\nra e$. And $v\in B_1$ is not on $\wh Q$, since $B_1$ is disjoint from $X_2$, $M_2$ and $K$. So every $y\in Y_1$ is on $\wh Q$. The only vertices of $\wh Q$ that can be in $Y_1$ are $q_1$ and $\nu$. As $|Y_1|\ge2$, we get $Y_1=\{q_1,\nu\}$ with $q_1\in L$ and $\nu\in B_2$. Since $|Y_m|\ge2$, we have $Y_m=Y_1$, and in particular $m\ra\nu\ra k$. The
+vertices $e\in M_2$ and $q_1\in X_2$ are adjacent and $q_1\nra e$, so $e\ra q_1$. Now $(e,q_1)\pq(m,\nu,k)$.
+
+This is the last contradiction, and Lemma~\ref{lem:nomid} is proved. \qed
+
+\subsection{End of the proof of Theorem A}
+We are in Case (a), and by Lemma~\ref{lem:nomid} all short $P$-paths and all short $Q$-paths are arcs. So there are two disjoint $P$-arcs $(x_1,y_1)$, $(x_2,y_2)$ and two disjoint $Q$-arcs. Each $Q$-arc meets both $P$-arcs, so it has one vertex in each of them. Its first vertex is in $X_2=L\cup A_1$ and also in $X_1\cup Y_1=K\cup A_2\cup L\cup B_2$, hence in $L$. Its last vertex is in $Y_2=K\cup B_1$ and also in $X_1\cup Y_1$, hence in $K$. The two disjoint
+$Q$-arcs together cover the four vertices $x_1,y_1,x_2,y_2$. So two of these are in $L$ and two are in $K$. As $x_1,x_2\in X_1$ are not in $L$, we have $x_1,x_2\in K$ and $y_1,y_2\in L$. Write $k_i=x_i$ and $l_i=y_i$. The $Q$-arcs are $(l_1,k_2)$ and $(l_2,k_1)$. Thus $k_1\ra l_1\ra k_2\ra l_2\ra k_1$, and Lemma~\ref{lem:cycle} gives
+\[W=\{k_1,k_2,l_1,l_2\},\qquad |V(D)|=8 .\]
+It remains to determine all arcs.
+\begin{itemize}[nosep]
+\item \emph{Between $K$ and $L$} there are no arcs except those of the $4$-cycle: $k_2\ra l_1$ would give $(k_2,l_1)\pq(l_2,k_1)$, $k_1\ra l_2$ would give $(k_1,l_2)\pq(l_1,k_2)$, $l_1\ra k_1$ would give $(k_2,l_2)\pq(l_1,k_1)$, and $l_2\ra k_2$ would give $(k_1,l_1)\pq(l_2,k_2)$.
+\item \emph{Inside $K$ and $L$.} The in-neighbours of $l_1$ are among $s_2,t_2,k_1,l_2$. There are at least four, so $l_2\ra l_1$. In the same way $l_1\ra l_2$, $k_1\ra k_2$ and $k_2\ra k_1$.
+\item \emph{Between terminals and $W$} the arcs are given by the definition of $K$ and $L$: $\{s_1,t_1\}\ra K\ra\{s_2,t_2\}\ra L\ra\{s_1,t_1\}$, and no others.
+\item \emph{Between the terminals.} The out-neighbours of $s_1$ are among $k_1,k_2,s_2,t_2$. There are at least four, so $s_1\ra s_2$ and $s_1\ra t_2$. The same argument for $t_1$, $s_2$, $t_2$ shows that $\{s_1,t_1\}$ and $\{s_2,t_2\}$ are joined completely by $2$-cycles.
+\end{itemize}
+This is the digraph $D_8$ of Figure~\ref{fig:D8}. Conversely, it is shown in \cite{BCCY26} that $D_8$ is $4$-strong and has no unilateral linkage for $\{s_1,t_1\},\{s_2,t_2\}$. The second fact is easy to see. A path between $s_1$ and $t_1$ that avoids $s_2,t_2$ goes from $K$ to $L$, so it contains one of the arcs $k_1l_1$, $k_2l_2$. A path between $s_2$ and $t_2$ that avoids $s_1,t_1$ goes from $L$ to $K$, so it contains one of the arcs $l_1k_2$, $l_2k_1$. Each of the first two arcs shares a vertex with each of the last two. This completes the proof of Theorem~A. \qed
+
+\subsection{Small orders as a control}\label{sec:small}
+Theorem~A does not need a computer. As a control we searched directly, from the definitions and without using any lemma of the proof (one of the two programs uses only the remark at the beginning of this section that $s_i$ and $t_i$ are in the same class), for $4$-strong semicomplete multipartite digraphs on $n$ vertices that are not unilaterally $2$-linked. Two separate programs agree with the theorem: they find none for $n=5,6,7$ and $9$, and for $n=8$ all solutions are isomorphic to $D_8$. The second program also finds none for $n=10$
+and $n=11$. For each order that it treats, the contradiction at the end of its search is verified by \texttt{drat-trim}.
+
+\section{Proof of Theorem B (computer-assisted)}\label{sec:B}
+
+In this section $D$ is a semicomplete multipartite digraph. We write $u\sameclass v$ if $u$ and $v$ are in the same class. The terminals $s_1,t_1,s_2,t_2$ satisfy the hypothesis of Theorem~B.
+
+If $s_1\ra t_1$, then this arc and any $(s_2,t_2)$-path in $D-\{s_1,t_1\}$ form a linkage. The same holds if $s_2\ra t_2$. So we may assume that neither of these two arcs exists. \textbf{Suppose that there is no linkage.} We shall derive a contradiction.
+
+\subsection{Preliminaries}\label{sec:prelB}
+
+\begin{lemma}\label{lem:three}
+Every $(s_1,t_1)$-path in $D-\{s_2,t_2\}$ has at least three inner vertices.
+\end{lemma}
+\begin{proof}
+Let $R$ be such a path with at most two inner vertices. By hypothesis there are three internally disjoint $(s_2,t_2)$-paths that avoid $s_1$ and $t_1$. The path $R$ avoids $s_2,t_2$, and its inner vertices lie on at most two of the three paths. So the third one is disjoint from $R$, and we have a linkage.
+\end{proof}
+
+A path $x_0x_1\dots x_r$ in $D$ is \emph{minimal} if $D$ has no arc $x_a\ra x_b$ with $b\ge a+2$. Fix three internally disjoint $(s_1,t_1)$-paths $P_1,P_2,P_3$ in $D-\{s_2,t_2\}$. If we replace each $P_i$ by a shortest $(s_1,t_1)$-path in the subdigraph induced by $V(P_i)$, the paths stay internally disjoint. So we may assume that $P_1,P_2,P_3$ are minimal. Let $\inn{P_i}$ be the set of inner vertices of $P_i$ and $m_i=|\inn{P_i}|$. By Lemma~\ref{lem:three}, $m_i\ge3$. Let
+\[\SP=\inn{P_1}\cup\inn{P_2}\cup\inn{P_3},\qquad O=V(D)\sm(\SP\cup\{s_1,t_1,s_2,t_2\}).\]
+
+\begin{lemma}\label{lem:strongblock}
+Let $y_1,\dots,y_r$, $r\ge4$, be consecutive vertices of a minimal path in a semicomplete multipartite digraph $D$. Then $D[\{y_1,\dots,y_r\}]$ is strong.
+\end{lemma}
+\begin{proof}
+Since $y_1\ra y_2\ra\cdots\ra y_r$, it is enough to find a path from $y_r$ to $y_1$ inside the set. If $j\ge i+2$, then $y_i\nra y_j$; so $y_j\ra y_i$ unless $y_i\sameclass y_j$.
+
+If $y_r\not\sameclass y_1$, then $y_r\ra y_1$. Suppose that $y_r\sameclass y_1$. The vertex $y_2$ is adjacent to $y_1$, so it is not in this class, and $y_r\ra y_2\ra y_3$. If $y_3\not\sameclass y_1$, then $y_3\ra y_1$ and we are done. If $y_3\sameclass y_1$, then $y_3\sameclass y_r$. As $y_3$ and $y_4$ are adjacent, $y_4\ne y_r$, so $r\ge5$. Moreover $y_4\not\sameclass y_1$, and hence $y_r\ra y_2\ra y_3\ra y_4\ra y_1$.
+\end{proof}
+
+We call $P_i$ \emph{strong} if $D[\inn{P_i}]$ is strong, and \emph{weak} otherwise. By Lemma~\ref{lem:strongblock}, a weak path has exactly three inner vertices $x_1,x_2,x_3$. If $x_1$ and $x_3$ are adjacent, then $x_3\ra x_1$ by minimality and $P_i$ is strong. If $x_3\ra x_2$ and $x_2\ra x_1$, then $P_i$ is also strong. So
+\begin{equation}\label{eq:weak}
+\text{$P_i$ is weak}\iff m_i=3,\;\; x_1\sameclass x_3,\;\text{ and not both } x_3\ra x_2 \text{ and } x_2\ra x_1 .
+\end{equation}
+
+\paragraph{Virtual arcs.} For distinct $p,q\in\SP\cup\{s_2,t_2\}$ we write $p\vra q$ if $D$ has a $(p,q)$-path all of whose inner vertices are in $O$. In particular $p\ra q$ implies $p\vra q$. We do not have $s_2\vra t_2$, because the corresponding path would be disjoint from $P_1$. More generally we have the following rule.
+\begin{equation}\label{eq:virt}
+\begin{array}{l}
+\text{\emph{If $R$ is an $(s_1,t_1)$-path with all inner vertices in $\SP$, then there is no sequence}}\\
+\text{\emph{$s_2\vra q_1\vra\cdots\vra q_r\vra t_2$ with $q_1,\dots,q_r\in\SP\sm V(R)$.}}
+\end{array}
+\end{equation}
+Indeed, the paths behind such a sequence avoid $R$, $s_1$ and $t_1$, and their union contains an $(s_2,t_2)$-path. Conversely, from every $(s_2,t_2)$-path in $D-\{s_1,t_1\}$ we can read off a sequence $s_2\vra q_1\vra\cdots\vra q_r\vra t_2$, where $q_1,\dots,q_r$ are its vertices in $\SP$ in their order on the path. Here $r\ge1$, because the path meets $P_1$. So the two sets
+\[E=\{p\in\SP: s_2\vra p\},\qquad F=\{p\in\SP: p\vra t_2\}\]
+are not empty.
+
+\subsection{Not all three paths are strong}
+
+\begin{lemma}\label{lem:notall}
+At least one of $P_1,P_2,P_3$ is weak.
+\end{lemma}
+\begin{proof}
+Suppose that $P_1,P_2,P_3$ are strong. Let $I_E$ be the set of indices $i$ for which $\inn{P_i}$ meets $E$, and let $I_F$ be the set of those for which $\inn{P_i}$ meets $F$. Both are non-empty.
+
+\emph{Step 1. $I_E\cap I_F=\varnothing$.} Suppose that $z\in E$ and $w\in F$ are both in $\inn{P_i}$. Go from $s_2$ to $z$, inside $D[\inn{P_i}]$ from $z$ to $w$, and from $w$ to $t_2$. This gives a sequence as in \eqref{eq:virt} that avoids the other two paths, a contradiction.
+
+\emph{Step 2. If $i\in I_E$ and $j\in I_F$, then there is no virtual arc from $\inn{P_i}$ to $\inn{P_j}$.} Such an arc $p\vra q$ would give a sequence from $s_2$ to $E\cap\inn{P_i}$, inside $\inn{P_i}$ to $p$, to $q$, inside $\inn{P_j}$ to $F\cap\inn{P_j}$, and to $t_2$. It avoids the third path, a contradiction to \eqref{eq:virt}.
+
+\emph{Step 3. We may assume that $I_E=\{1\}$ and $I_F=\{2\}$.} Read off the sequence $q_1,\dots,q_r$ of some $(s_2,t_2)$-path in $D-\{s_1,t_1\}$. Then $q_1$ is on a path with index in $I_E$, and $q_r$ is on a path with index in $I_F$. If $I_E\cup I_F=\{1,2,3\}$, then somewhere in the sequence two consecutive vertices go from a path with index in $I_E$ to one with index in $I_F$. This contradicts Step~2. So $|I_E\cup I_F|=2$, and we can number the paths as claimed. In particular $\inn{P_3}$ meets neither $E$ nor $F$.
+
+By Step~2 there is no virtual arc, and so no arc, from $\inn{P_1}$ to $\inn{P_2}$. Hence for $x\in\inn{P_1}$ and $y\in\inn{P_2}$ we have $y\ra x$ or $x\sameclass y$. Let $y_1$ be the first inner vertex of $P_2$, and let $x',x$ be the last two inner vertices of $P_1$, so that $x'\ra x\ra t_1$. If $y_1\ra x$, then $s_1y_1xt_1$ is a path with two inner vertices, contrary to Lemma~\ref{lem:three}. So $y_1\sameclass x$. As $x'$ is adjacent to $x$, it is not in this class. So $y_1\ra x'$, and
+\[R=s_1\,y_1\,x'\,x\,t_1\]
+is a path. Let $N=\{y_1,x',x\}$ be the set of its inner vertices. By hypothesis there are three internally disjoint $(s_2,t_2)$-paths $Q_1,Q_2,Q_3$ in $D-\{s_1,t_1\}$. Each of them meets $R$, hence $N$. So \emph{each $Q_j$ contains exactly one vertex of $N$.}
+
+Let $S$ be the set of vertices that can be reached from $s_2$ in $D-\{s_1,t_1\}-N$, and let $T$ be the set of all other vertices of $D-\{s_1,t_1\}-N$ (Figure~\ref{fig:ST}). There is no arc from $S$ to $T$. Moreover $t_2\in T$, since otherwise there is an $(s_2,t_2)$-path disjoint from $R$. The set $\inn{P_3}$ is disjoint from $N$ and induces a strong digraph. So it is contained in $S$ or in $T$.
+
+\emph{Suppose that $\inn{P_3}\subseteq S$.} Let $Q$ be the path among $Q_1,Q_2,Q_3$ that contains $x$. After $x$ it has no vertex in $N$ and it ends in $t_2\in T$. As no arc goes from $S$ to $T$, all vertices of $Q$ after $x$ are in $T$. So this part of $Q$ avoids $\inn{P_3}$, and its vertices in $\SP$ are in $\inn{P_1}\cup\inn{P_2}$. We read off a sequence of virtual arcs from $x\in\inn{P_1}$ to $t_2$ through $\inn{P_1}\cup\inn{P_2}$. Either it contains a virtual arc from $\inn{P_1}$ to $\inn{P_2}$, contrary to Step~2, or it
+stays in $\inn{P_1}$ and its last arc shows that $1\in I_F$, contrary to Step~3.
+
+\emph{Suppose that $\inn{P_3}\subseteq T$.} Let $Q$ be the path among $Q_1,Q_2,Q_3$ that contains $y_1$. The vertices of $Q$ before $y_1$ can be reached from $s_2$ without using $N$, so they are in $S$. This part avoids $\inn{P_3}$. We read off a sequence of virtual arcs from $s_2$ to $y_1\in\inn{P_2}$ through $\inn{P_1}\cup\inn{P_2}$. Either it contains a virtual arc from $\inn{P_1}$ to $\inn{P_2}$, contrary to Step~2, or its first arc goes from $s_2$ to $\inn{P_2}$ and shows that $2\in I_E$, contrary to Step~3.
+\end{proof}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[scale=1]
+\draw[rounded corners=8pt] (-5,-1.6) rectangle (-1.6,1.6); \draw[rounded corners=8pt] (1.6,-1.6) rectangle (5,1.6);
+\node at (-4.6,1.25) {$S$}; \node at (4.6,1.25) {$T$};
+\node[v] (s2) at (-4.3,0) {$s_2$}; \node[v] (t2) at (4.3,0) {$t_2$};
+\node[v] (y) at (0,1.2) {$y_1$}; \node[v] (xp) at (0,0) {$x'$}; \node[v] (x) at (0,-1.2) {$x$};
+\draw[da] (s2) to[bend left=14] node[above,font=\scriptsize,pos=.55]{$Q_1$} (y); \draw[da] (y) to[bend left=14] (t2);
+\draw[da] (s2) -- node[above,font=\scriptsize,pos=.6]{$Q_2$} (xp); \draw[da] (xp) -- (t2);
+\draw[da] (s2) to[bend right=14] node[below,font=\scriptsize,pos=.55]{$Q_3$} (x); \draw[da] (x) to[bend right=14] (t2);
+\draw[heavy] (y) -- (xp); \draw[heavy] (xp) -- (x);
+\node[v] (s1) at (0,2.5) {$s_1$}; \node[v] (t1) at (0,-2.5) {$t_1$}; \draw[heavy] (s1) -- (y); \draw[heavy] (x) -- (t1);
+\end{tikzpicture}
+\caption{The last part of the proof of Lemma~\ref{lem:notall}. The thick path is $R$. No arc goes from $S$ to $T$, and each of the three $(s_2,t_2)$-paths $Q_j$ (dashed) uses exactly one of $y_1,x',x$.}
+\label{fig:ST}
+\end{figure}
+
+By Lemma~\ref{lem:notall} we may number the paths so that $P_1$ is weak. Then $m_1=3$.
+
+\subsection{Reduction to finitely many cases}\label{sec:redB}
+The paths $P_2$ and $P_3$ can be long. We shorten a long path by contracting its middle part.
+
+Let $i\in\{2,3\}$ and suppose that $m_i\ge8$. Write $P_i=s_1x_1x_2\dots x_mt_1$ and let
+\[J_i=\{x_3,x_4,\dots,x_{m-2}\}.\]
+These are at least four consecutive vertices of a minimal path, so $D[J_i]$ is strong by Lemma~\ref{lem:strongblock}. Contract $J_i$ to a single vertex $\mu_i$: for $u\notin J_i$ we put $u\ra\mu_i$ if $u$ dominates some vertex of $J_i$, and $\mu_i\ra u$ if some vertex of $J_i$ dominates $u$. Do this for each of $i=2,3$ with $m_i\geq 8$. Let $D'$ be the resulting digraph, let $\SP'$ be the image of $\SP$, and let $P_i'$ be the image of $P_i$; it has five inner vertices $x_1,x_2,\mu_i,x_{m-1},x_m$ (Figure~\ref{fig:contract}). The set $O$ does not change, and virtual arcs in $D'$ are defined as before.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[scale=.92]
+\node[v] (s) at (0,0) {$s_1$}; \node[v] (a) at (1.3,0) {$x_1$}; \node[v] (b1) at (2.6,0) {$x_2$};
+\node[v] (c) at (4.1,0) {$x_3$}; \node[v] (d) at (5.4,0) {$x_4$}; \node (dots) at (6.5,0) {$\cdots$}; \node[draw,rounded corners=3mm,minimum size=6mm,inner xsep=2pt,font=\footnotesize] (e) at (7.7,0) {$x_{m-2}$};
+\node[draw,rounded corners=3mm,minimum size=6mm,inner xsep=2pt,font=\footnotesize] (f) at (9.3,0) {$x_{m-1}$}; \node[v] (g) at (10.6,0) {$x_m$}; \node[v] (t) at (11.9,0) {$t_1$};
+\foreach \x/\y in {s/a,a/b1,b1/c,c/d,d/dots,dots/e,e/f,f/g,g/t} \draw[a] (\x) -- (\y);
+\draw[rounded corners=8pt,dashed] (3.55,-.6) rectangle (8.3,.6); \node[font=\small] at (5.9,.88) {$J_i$ (strong), contracted to $\mu_i$};
+\end{tikzpicture}
+\caption{Contraction of the middle part of a long minimal path.}
+\label{fig:contract}
+\end{figure}
+
+\begin{lemma}\label{lem:contract}
+The digraph $D'$ has the following properties.
+\begin{enumerate}[nosep,label=(\alph*)]
+\item $D'$ is semicomplete multipartite, and each contracted vertex $\mu_i$ is adjacent to all other vertices.
+\item $P'_1,P'_2,P'_3$ are minimal paths, and $P'_1=P_1$ is weak.
+\item If $R$ is an $(s_1,t_1)$-path of $D'$ with all inner vertices in $\SP'$, then there is no sequence $s_2\vra q_1\vra\cdots\vra q_r\vra t_2$ with $q_1,\dots,q_r\in\SP'\sm V(R)$.
+\item Let $X\subseteq\SP'$ have at most two elements, none of them a contracted vertex. Then there is a sequence $s_2\vra q_1\vra\cdots\vra q_r\vra t_2$ with $q_1,\dots,q_r\in\SP'\sm X$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+(a) The set $J_i$ contains two adjacent vertices, which are in different classes. A vertex $u\notin J_i$ is not in both classes, so it is adjacent to a vertex of $J_i$. Hence $\mu_i$ is adjacent to every other vertex of $D'$ (if both $J_2$ and $J_3$ are contracted, apply this to a vertex $u$ of the other set). Between the remaining vertices nothing changed. So non-adjacency is still an equivalence relation, and $\mu_i$ is alone in its class.
+
+(b) The consecutive arcs of $P_i'$ exist. An arc of $D'$ from an earlier to a later non-consecutive vertex of $P'_i$ would come from an arc of $D$ between two non-consecutive vertices of $P_i$, in the forward direction. There is no such arc, because $P_i$ is minimal.
+
+(c) Suppose that $R$ and such a sequence exist. The arcs of $R$ and the paths behind the virtual arcs come from arcs of $D$. The vertex $\mu_i$ is used by at most one of the two. If one of them enters and leaves $\mu_i$, then in $D$ it enters $J_i$ at some vertex and leaves it at some vertex, and we connect these two inside the strong digraph $D[J_i]$. In this way $R$ becomes an $(s_1,t_1)$-walk with inner vertices in $\SP$, and the sequence becomes an $(s_2,t_2)$-walk disjoint from it. They
+contain a linkage in $D$, a contradiction.
+
+(d) The set $X$ is also a subset of $\SP$. By hypothesis there are three internally disjoint $(s_2,t_2)$-paths in $D-\{s_1,t_1\}$, and one of them avoids $X$. Read off its sequence in $\SP$ and replace vertices of $J_i$ by $\mu_i$ (for $i=2,3$, if $J_i$ was contracted). Now $\mu_i$ may occur several times, also in consecutive places. Omit repetitions: if $\mu_i$ occurs more than once, keep its first occurrence and delete everything after it up to and including the last occurrence. Consecutive elements of the resulting sequence are distinct and joined by virtual arcs of $D'$.
+\end{proof}
+
+In (d) contracted vertices must be excluded from $X$, because several of the three $(s_2,t_2)$-paths can pass through $J_i$.
+
+\paragraph{A worked example.} Figure~\ref{fig:example} shows a part of a digraph $D$. The path $P_1=s_1p_1p_2p_3t_1$ has three inner vertices, and $P_2=s_1x_1\dots x_8t_1$ is a minimal path with eight inner vertices. The vertices $o,o'$ are in $O$. We assume that $x_3$ and $x_5$ are in different classes, so $x_5\ra x_3$ by minimality.
+\begin{itemize}[nosep]
+\item \emph{Virtual arcs of $D$.} We have $s_2\vra x_5$ because of the path $s_2\,o\,x_5$, whose only inner vertex is in $O$, and $p_2\vra t_2$ because of $p_2\,o'\,t_2$. We have $x_3\vra p_2$ because of the arc $x_3\ra p_2$.
+\item \emph{Contraction.} As $m_2=8$, we contract $J_2=\{x_3,x_4,x_5,x_6\}$ to $\mu$, and $P_2'=s_1x_1x_2\,\mu\,x_7x_8t_1$. In $D'$ we have $o\ra\mu$, because $o\ra x_5$, and $\mu\ra p_2$, because $x_3\ra p_2$. So $s_2\vra\mu$ and $\mu\vra p_2$.
+\item \emph{From $D$ to $D'$, as in} (d). The path $s_2\,o\,x_5\,x_3\,p_2\,o'\,t_2$ has the vertices $x_5,x_3,p_2$ in $\SP$. Replacing vertices of $J_2$ by $\mu$ gives $\mu,\mu,p_2$. We omit the repetition and obtain $s_2\vra\mu\vra p_2\vra t_2$.
+\item \emph{From $D'$ to $D$, as in} (c). Start with the sequence $s_2\vra\mu\vra p_2\vra t_2$. In $D$ it enters $J_2$ at $x_5$ and leaves it at $x_3$. Since $D[J_2]$ is strong, there is a path from $x_5$ to $x_3$ inside $J_2$, here the arc $x_5\ra x_3$. (If $x_3$ and $x_5$ were in the same class, we could use $x_5\ra x_6\ra x_3$.) This gives back an $(s_2,t_2)$-path of $D$.
+\end{itemize}
+This $(s_2,t_2)$-path is disjoint from $P_3$. So the example cannot be a part of our supposed counterexample, and it only illustrates the definitions.
+
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}[scale=.92,every node/.append style={font=\small}]
+\node at (-.2,2.7) {in $D$:}; \node[v] (s) at (0,0) {$s_1$}; \node[v] (t) at (12.6,0) {$t_1$};
+\foreach \k in {1,...,8} \node[v] (x\k) at (1.4*\k,-1.3) {$x_{\k}$};
+\foreach \k/\l in {1/2,2/3,3/4,4/5,5/6,6/7,7/8} \draw[a] (x\k) -- (x\l);
+\draw[a] (s) -- (x1); \draw[a] (x8) -- (t);
+\node[v] (p1) at (2.6,1.2) {$p_1$}; \node[v] (p2) at (4.2,1.2) {$p_2$}; \node[v] (p3) at (5.8,1.2) {$p_3$};
+\draw[a] (s) -- (p1); \draw[a] (p1) -- (p2); \draw[a] (p2) -- (p3); \draw[a] (p3) to[bend left=10] (t);
+\draw[rounded corners=8pt,dashed] (3.65,-2.45) rectangle (8.95,-.75); \node at (8.3,-2.1) {$J_2$};
+\node[v] (s2) at (9.6,-3.4) {$s_2$}; \node[v] (o) at (7.0,-3.4) {$o$};
+\node[v] (o2) at (4.2,2.7) {$o'$}; \node[v] (t2) at (6.8,2.7) {$t_2$};
+\draw[heavy] (s2) -- (o); \draw[heavy] (o) -- (x5); \draw[heavy] (x5) to[bend left=38] (x3); \draw[heavy] (x3) -- (p2); \draw[heavy] (p2) -- (o2); \draw[heavy] (o2) -- (t2);
+\begin{scope}[yshift=-7.6cm]
+\node at (-.2,2.5) {in $D'$:}; \node[v] (S) at (0,0) {$s_1$}; \node[v] (T) at (12.6,0) {$t_1$};
+\node[v] (y1) at (1.4,-1.3) {$x_1$}; \node[v] (y2) at (2.8,-1.3) {$x_2$}; \node[v,line width=1.2pt] (mu) at (6.3,-1.3) {$\mu$}; \node[v] (y7) at (9.8,-1.3) {$x_7$}; \node[v] (y8) at (11.2,-1.3) {$x_8$};
+\draw[a] (S) -- (y1); \draw[a] (y1) -- (y2); \draw[a] (y2) -- (mu); \draw[a] (mu) -- (y7); \draw[a] (y7) -- (y8); \draw[a] (y8) -- (T);
+\node[v] (q1) at (2.6,1.2) {$p_1$}; \node[v] (q2) at (4.2,1.2) {$p_2$}; \node[v] (q3) at (5.8,1.2) {$p_3$};
+\draw[a] (S) -- (q1); \draw[a] (q1) -- (q2); \draw[a] (q2) -- (q3); \draw[a] (q3) to[bend left=10] (T);
+\node[v] (S2) at (9.0,-2.7) {$s_2$}; \node[v] (T2) at (6.8,2.5) {$t_2$};
+\draw[double,double distance=1.2pt,-{Latex[length=2.4mm,width=2.2mm]}] (S2) -- (mu); \draw[double,double distance=1.2pt,-{Latex[length=2.4mm,width=2.2mm]}] (mu) -- (q2); \draw[double,double distance=1.2pt,-{Latex[length=2.4mm,width=2.2mm]}] (q2) -- (T2);
+\end{scope}
+\end{tikzpicture}
+\caption{The worked example. Above: a part of $D$, with an $(s_2,t_2)$-path drawn thick. Below: the same part of $D'$ after the contraction of $J_2$ to $\mu$. Double arrows are the virtual arcs of the sequence $s_2\protect\vra\mu\protect\vra p_2\protect\vra t_2$. The path $P_3$ and all other arcs are omitted.}
+\label{fig:example}
+\end{figure}
+
+\begin{definition}\label{def:finB}
+Let $(m_1,m_2,m_3)$ be a triple with $m_1=3$ and $m_2,m_3\in\{3,4,5,6,7,\mathtt{c}\}$, where the symbol $\mathtt{c}$ stands for five inner vertices $x_1,x_2,\mu,x_4,x_5$, the third being ``contracted''. We call such a triple a \emph{case} of Theorem~B. A \emph{structure} for this case consists of the following. There are four distinct vertices $s_1,t_1,s_2,t_2$, the terminals, and three paths from $s_1$ to $t_1$ with these numbers of inner vertices. The sets of inner vertices of the three paths are pairwise disjoint, and none of them contains a terminal. Let $\SP'$ be the union of these three sets. The \emph{contracted} vertices are exactly the vertices $\mu$ of the paths with the symbol~$\mathtt{c}$. There are no other vertices than those of $\SP'$ and the terminals. On all these vertices there is a relation $\ra$, and on $\SP'\cup\{s_2,t_2\}$ there is a relation $\vra$. For distinct $p,q\in\SP'\cup\{s_2,t_2\}$, $p\ra q$ implies $p\vra q$. Moreover, the following hold.
+\begin{enumerate}[nosep,label=(\roman*)]
+\item The relation $\ra$ is a semicomplete multipartite digraph in which contracted vertices are adjacent to all others; the three paths are minimal; the first path is weak, as described in \eqref{eq:weak}; and $s_2\not\vra t_2$.
+\item For every $X\subseteq\SP'$ with $|X|\le2$ and without contracted vertices, $t_2$ can be reached from $s_2$ by $\vra$ inside $(\SP'\sm X)\cup\{s_2,t_2\}$.
+\item For every path $R$ from $s_1$ to $t_1$ (with respect to $\ra$) with inner vertices in $\SP'$, $t_2$ can\emph{not} be reached from $s_2$ by $\vra$ inside $(\SP'\sm V(R))\cup\{s_2,t_2\}$.
+\end{enumerate}
+\end{definition}
+
+Our supposed counterexample yields a structure for one of these cases: $m_i$ stays the same if $m_i\le7$ and is replaced by $\mathtt{c}$ if $m_i\ge8$. Take the terminals and the set $\SP'$ of $D'$, with the relations $\ra$ and $\vra$ of $D'$ between these vertices. The paths $P_1,P_2,P_3$ are internally disjoint and avoid $s_2,t_2$, and each contracted set $J_i$ consists of inner vertices of $P_i$ only. So the sets of inner vertices of $P_1',P_2',P_3'$ are pairwise disjoint and contain no terminal. The conditions (i), (ii) and (iii) hold by Lemma~\ref{lem:contract}. For $s_2\not\vra t_2$, recall that this holds in $D$, and that the contraction does not change $s_2$, $t_2$ and $O$. The conditions are symmetric in the second and third path. So we may assume that $m_2\le m_3$ in the order $3<4<5<6<7<\mathtt{c}$, and $\binom{6}{2}+6=21$ cases remain. The largest one, $(3,7,7)$, has $21$ vertices. The number of vertices of $D$ plays no role any more.
+
+\begin{lemma}[finite computation]\label{lem:finB}
+There is no structure for any of the $21$ cases $(3,m_2,m_3)$ with $m_2\le m_3$ in $\{3,4,5,6,7,\mathtt{c}\}$.
+\end{lemma}
+\begin{proof}
+By computer; see Section~\ref{sec:comp}.
+\end{proof}
+
+This contradiction proves Theorem~B. \qed
+
+\subsection{Remarks on Theorem B}\label{sec:remB}
+\begin{remark}
+Three paths for one pair and two for the other are not enough. The accompanying file \texttt{data/examples.json} contains a semicomplete multipartite digraph on $10$ vertices, with classes of sizes $1,1,1,1,2,2,2$, in which there are three internally disjoint $(s_1,t_1)$-paths avoiding $s_2,t_2$ and two internally disjoint $(s_2,t_2)$-paths avoiding $s_1,t_1$, but no linkage. This was checked by plain enumeration of all paths.
+The digraph is $4$-strong, so it is another example that the number $5$ in Corollary~\ref{cor:BC} is best possible. For semicomplete split digraphs, \cite{CBYZ26} leaves open whether three and two paths suffice. Our example has three classes of size $2$, so it does not decide that question. For semicomplete digraphs three and two paths \emph{are} enough, by a theorem of Bang-Jensen \cite{BJ89} (quoted from \cite{BCCY26}).
+\end{remark}
+
+\begin{remark}
+Adding arcs inside the classes turns a semicomplete multipartite digraph into a semicomplete one, but it can also create linkages. So Theorem~B does not follow from the known theorem on semicomplete digraphs in this way.
+\end{remark}
+
+\section{Proof of Theorem C (computer-assisted)}\label{sec:C}
+
+In this section $D$ is co-bipartite. Its vertex set is the disjoint union of $A$ and $B$, and $D[A]$ and $D[B]$ are semicomplete. The arcs between $A$ and $B$ are arbitrary. The terminals satisfy the hypothesis of Theorem~C. \textbf{Suppose that there is no unilateral linkage.}
+
+\subsection{Preliminaries}\label{sec:prelC}
+
+\paragraph{Position of the terminals.} The vertices $s_1$ and $t_1$ are not adjacent. Otherwise the arc between them, together with an $(s_2,t_2)$-path in $D-\{s_1,t_1\}$, is a unilateral linkage. In the same way $s_2$ and $t_2$ are not adjacent. So $s_i$ and $t_i$ are in different sets $A,B$. The hypothesis and the conclusion do not change if we exchange the names of $s_i$ and $t_i$. So we may assume that
+\[s_1,s_2\in A,\qquad t_1,t_2\in B .\]
+
+\paragraph{Short paths.} \emph{Every path between $s_1$ and $t_1$, in either direction, that avoids $s_2,t_2$ has at least three inner vertices, and the same is true with the two pairs exchanged.} The proof is the same as for Lemma~\ref{lem:three}.
+
+\begin{lemma}\label{lem:shape}
+Let $P$ be a minimal $(s_1,t_1)$-path that avoids $s_2,t_2$. Then the inner vertices of $P$ in $A$ come before those in $B$. In other words, $P$ consists of $s_1$, then $i\ge0$ vertices of $A$, then $j\ge0$ vertices of $B$, then $t_1$, and $i+j\ge3$. The same holds for the second pair.
+\end{lemma}
+\begin{proof}
+This argument is taken from \cite{BCCY26}. If the statement is false, then $P$ contains an arc $x\ra y$, where $x\in B$ and $y\in A$ are inner vertices. The vertices $x$ and $t_1$ are both in $B$, so they are adjacent. As $y$ is between them on $P$, minimality gives $x\nra t_1$ and hence $t_1\ra x$. In the same way $s_1$ and $y$ are adjacent, $s_1\nra y$ and $y\ra s_1$. So $t_1xys_1$ is a path between $t_1$ and $s_1$ with only two inner vertices, a contradiction.
+\end{proof}
+
+We say that such a path has \emph{shape} $(i,j)$. Fix three internally disjoint minimal $(s_1,t_1)$-paths $P_1,P_2,P_3$ that avoid $s_2,t_2$, and three internally disjoint minimal $(s_2,t_2)$-paths $Q_1,Q_2,Q_3$ that avoid $s_1,t_1$. They exist, by the shortening argument of Section~\ref{sec:prelB}.
+
+\begin{lemma}\label{lem:pure}
+After exchanging the two pairs of terminals, if necessary, $P_1,P_2,P_3$ do not include both a path of shape $(i,0)$ and a path of shape $(0,j)$.
+\end{lemma}
+\begin{proof}
+Suppose that some $P_k$ has shape $(i,0)$ and some $Q_l$ has shape $(0,j)$. Then $V(P_k)\subseteq A\cup\{t_1\}$ and $V(Q_l)\subseteq B\cup\{s_2\}$. As $t_1\notin V(Q_l)$ and $s_2\notin V(P_k)$, these paths are disjoint, a contradiction. In the same way it is impossible that some $P_k$ has shape $(0,j)$ and some $Q_l$ has shape $(i,0)$. So if $P_1,P_2,P_3$ include a path of shape $(i,0)$ and one of shape $(0,j)$, then $Q_1,Q_2,Q_3$ include neither. In this case we exchange the two pairs.
+The normalisation $s_1,s_2\in A$, $t_1,t_2\in B$ is not affected.
+\end{proof}
+
+\begin{lemma}\label{lem:blockC}
+Let $y_1,\dots,y_r$, $r\ge3$, be consecutive vertices of a minimal path, all in $A$ or all in $B$. Then $D[\{y_1,\dots,y_r\}]$ is strong.
+\end{lemma}
+\begin{proof}
+The vertices $y_1$ and $y_r$ are adjacent and $y_1\nra y_r$. So $y_r\ra y_1$, and $y_1y_2\dots y_ry_1$ is a cycle.
+\end{proof}
+
+\subsection{Virtual arcs and contraction}\label{sec:redC}
+Let $\SP$ be the set of all inner vertices of $P_1,P_2,P_3$, and let $O$ be the set of all vertices outside $\SP$ that are not terminals. For distinct $p,q\in\SP\cup\{s_1,t_1,s_2,t_2\}$ we write $p\vra q$ if $D$ has a $(p,q)$-path all of whose inner vertices are in $O$. Again $p\ra q$ implies $p\vra q$. We have $s_2\not\vra t_2$ and $t_2\not\vra s_2$, because the corresponding path would be disjoint from $P_1$.
+
+By Lemma~\ref{lem:shape} the inner vertices of each $P_k$ form two \emph{blocks}, one in $A$ and one in $B$, each of consecutive vertices. We use two ways to shorten a block $y_1,\dots,y_r$.
+\begin{description}[nosep,leftmargin=2.2em,labelwidth=1.2em]
+\item[$\mathtt{m}$:] if $r\ge3$, contract the whole block to one vertex;
+\item[$\mathtt{c}$:] if $r\ge5$, contract $\{y_2,\dots,y_{r-1}\}$ to one vertex and keep $y_1$ and $y_r$.
+\end{description}
+In both cases the contracted set consists of at least three consecutive vertices, so it induces a strong digraph by Lemma~\ref{lem:blockC}. For example, let $P_k$ have shape $(6,2)$, with the block $y_1,\dots,y_6$ in $A$ and the block $z_1,z_2$ in $B$. Operation $\mathtt{m}$ turns the inner vertices into $\mu,z_1,z_2$, and operation $\mathtt{c}$ turns them into $y_1,\mu,y_6,z_1,z_2$. The second one keeps more information, the first one gives a smaller problem.
+
+For some of the blocks (we are free to choose which) we apply one of these operations. Let $D'$ be the resulting digraph, and let $\SP'$, $A'$, $B'$ be the images of $\SP$, $A$, $B$.
+
+\begin{lemma}\label{lem:contractC}
+The following statements hold for the contracted digraph $D'$.
+\begin{enumerate}[nosep,label=(\alph*)]
+\item $D'[A']$ and $D'[B']$ are semicomplete, and the images of $P_1,P_2,P_3$ are minimal paths.
+\item Let $R$ be a path of $D'$ between the two terminals of one pair, in either direction, with all inner vertices in $\SP'$. Then there is no sequence $u\vra q_1\vra\cdots\vra q_r\vra w$, $r\geq 0$, where $u,w$ are the two terminals of the other pair, in either order, and $q_1,\dots,q_r\in\SP'\sm V(R)$.
+\item Let $X\subseteq\SP'$ have at most two elements, none of them a contracted vertex, and let $(s,t)$ be one of $(s_1,t_1)$, $(t_1,s_1)$, $(s_2,t_2)$, $(t_2,s_2)$. Then there is a sequence $s\vra q_1\vra\cdots\vra q_r\vra t$, $r\geq0$, with $q_1,\dots,q_r\in\SP'\sm X$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+(a) A contracted vertex is adjacent to all vertices of its side, because each vertex of the contracted set was. Minimality is preserved for the same reason as in Lemma~\ref{lem:contract}(b). Minimality is only used in condition (i) below.
+
+(b) Suppose that such $R$ and such a sequence exist. A contracted vertex is used by at most one of them. As in Lemma~\ref{lem:contract}(c) we complete $R$ inside the contracted sets to a walk in $D$. This walk has all its inner vertices in $\SP$. The sequence becomes a walk whose other vertices are in $\SP\cup O$. The vertices in $O$ are not on $R$, and the vertices in $\SP$ are not on $R$ by assumption. The two walks contain a unilateral linkage in $D$.
+
+(c) By hypothesis there are three internally disjoint $(s,t)$-paths in $D$ that avoid the other pair. The set $X$ is also a subset of $\SP$, so one of these paths avoids $X$. Read off its sequence in $\SP$, replace the vertices of each contracted set by the contracted vertex, and omit repetitions as in the proof of Lemma~\ref{lem:contract}(d).
+\end{proof}
+
+\begin{definition}\label{def:finC}
+A \emph{case} of Theorem~C is a list of three pairs $(\alpha_k,\beta_k)$, $k=1,2,3$, of \emph{symbols} $\alpha_k,\beta_k\in\{0,1,2,3,4,\mathtt{m},\mathtt{c}\}$. A symbol $0,\dots,4$ stands for a block with exactly this number of vertices, $\mathtt{m}$ for one contracted vertex, and $\mathtt{c}$ for three vertices, the second being contracted. 
+
+A \emph{structure} for a case consists of the following. There are four distinct vertices $s_1,t_1,s_2,t_2$, the terminals, and three paths from $s_1$ to $t_1$. The $k$-th path consists of $s_1$, a block belonging to $\alpha_k$, a block belonging to $\beta_k$, and $t_1$, in this order. The sets of inner vertices of the three paths are pairwise disjoint, and none of them contains a terminal. Let $\SP'$ be the union of these three sets. The \emph{contracted} vertices are exactly the single vertex of each block with the symbol $\mathtt{m}$ and the second vertex of each block with the symbol $\mathtt{c}$. There are no other vertices than those of $\SP'$ and the terminals. Let $A'$ consist of $s_1,s_2$ and the blocks belonging to $\alpha_1,\alpha_2,\alpha_3$, and let $B'$ consist of $t_1,t_2$ and the blocks belonging to $\beta_1,\beta_2,\beta_3$. On all these vertices there are two relations $\ra$ and $\vra$ such that, for distinct $p,q$, $p\ra q$ implies $p\vra q$, and the following hold.
+\begin{enumerate}[nosep,label=(\roman*)]
+\item Two distinct vertices of $A'$ are always adjacent, and so are two distinct vertices of $B'$; the three paths are minimal; $s_1$ and $t_1$ are not adjacent, and neither are $s_2$ and $t_2$; $s_2\not\vra t_2$ and $t_2\not\vra s_2$.
+\item For every $X\subseteq\SP'$ with $|X|\le2$ and without contracted vertices, and for each $(s,t)$ among $(s_1,t_1)$, $(t_1,s_1)$, $(s_2,t_2)$, $(t_2,s_2)$, $t$ can be reached from $s$ by $\vra$ inside $(\SP'\sm X)\cup\{s,t\}$.
+\item Let $R$ be a path (with respect to $\ra$) between the two terminals of one pair, in either direction, with all inner vertices in $\SP'$, and let $u,w$ be the two terminals of the other pair, in either order. Then $w$ can\emph{not} be reached from $u$ by $\vra$ inside $(\SP'\sm V(R))\cup\{u,w\}$.
+\end{enumerate}
+\end{definition}
+
+We say that a symbol \emph{fits} a block of $r$ vertices if it is the number $r\le4$, or if it is $\mathtt{m}$ and $r\ge3$, or if it is $\mathtt{c}$ and $r\ge5$. A case \emph{covers} the shapes $(i_1,j_1),(i_2,j_2),(i_3,j_3)$ if, after a permutation of the three paths, and possibly after replacing each $(i_k,j_k)$ by $(j_k,i_k)$, all its symbols fit. The two operations are allowed because of the following symmetries. The conditions do not depend on the order of the three paths. If we reverse all arcs and exchange $A$ with $B$, $s_1$ with
+$t_1$ and $s_2$ with $t_2$, then the hypotheses are preserved, the reversed paths $P_k$ are again $(s_1,t_1)$-paths, and shape $(i,j)$ becomes $(j,i)$.
+
+Suppose that a case covers the shapes of $P_1,P_2,P_3$. By these symmetries we may assume that all its symbols fit. Apply to each block with the symbol $\mathtt{m}$ or $\mathtt{c}$ the operation of that name, and take the terminals and the set $\SP'$ of $D'$, with the relations $\ra$ and $\vra$ of $D'$ between these vertices. This is a structure for the case. Indeed, $P_1,P_2,P_3$ are internally disjoint and avoid $s_2,t_2$, and each contracted set is a part of one block of one path. So the sets of inner vertices of the three image paths are pairwise disjoint and contain no terminal. The sets $A'$ and $B'$ of the structure are the parts of the sets $A'$ and $B'$ of $D'$ that lie in it. The first two parts of condition (i) are Lemma~\ref{lem:contractC}(a). The other parts, about the pairs $s_1,t_1$ and $s_2,t_2$, hold in $D$, and the contraction does not change the terminals and $O$. Condition (ii) is Lemma~\ref{lem:contractC}(c), and (iii) is Lemma~\ref{lem:contractC}(b).
+
+So we are done if we have a list of cases without structures which covers all triples of shapes that our counterexample can have. For this purpose all block sizes $r\ge5$ are equivalent, as exactly the symbols $\mathtt{m}$ and $\mathtt{c}$ fit. There are $30$ shapes $(i,j)$ with $0\le i,j\le5$ and $i+j\ge3$, where $5$ stands for ``at least $5$''. By Lemma~\ref{lem:pure} we only need ordered triples that do not contain both a shape $(i,0)$ and a shape $(0,j)$. There are three shapes with $i=0$ and three with $j=0$, and so the number of
+ordered triples to be covered is $2\cdot27^3-24^3=25542$.
+
+\begin{lemma}[finite computation]\label{lem:finC}
+There is a list of cases that covers all these $25542$ ordered triples and for which no structure exists. The file \texttt{data/cases\_C\_first.txt} is such a list with $1278$ cases, and \texttt{data/cases\_C\_second.txt} is another one with $539$ cases.
+\end{lemma}
+\begin{proof}
+By computer; see Section~\ref{sec:comp}.
+\end{proof}
+
+This contradiction proves Theorem~C. \qed
+
+\subsection{Remarks on Theorem C}\label{sec:remC}
+\begin{remark}\label{rem:onedir}
+\emph{The word ``unilateral'' cannot be omitted in Theorem~C.} In \texttt{data/examples.json} there is a co-bipartite digraph on $13$ vertices in which the largest numbers of internally disjoint paths, avoiding the other pair, are $3$ from $s_1$ to $t_1$, $10$ from $t_1$ to $s_1$, $3$ from $s_2$ to $t_2$ and $10$ from $t_2$ to $s_2$. So the hypothesis of Theorem~C holds. There are no disjoint paths from $s_1$ to $t_1$ and from $s_2$ to $t_2$. But there is a unilateral linkage, in accordance with Theorem~C:
+the digraph contains the arc $t_1\ra s_1$, which is disjoint from every path between $s_2$ and $t_2$ in the rest.
+
+So this example says nothing about the following question, which we leave open. \emph{Does Theorem~C remain true if three internally disjoint paths are required in only one direction for each pair?} Our proof uses all four directions.
+\end{remark}
+
+\begin{remark}
+Lemma~\ref{lem:pure} is needed for this method. For the excluded case $(0,3),(0,3),(3,0)$, for example, a structure does exist. This does not give a counterexample to Theorem~C, because a structure records only part of the information.
+\end{remark}
+
+\section{The computations}\label{sec:comp}
+
+\subsection{Method}\label{sec:method}
+Fix a case of Theorem~B or of Theorem~C. The existence of a structure is a finite question about the relations $\ra$ and $\vra$. We use one Boolean variable for each possible arc and each possible virtual arc. In Theorem~B the checkers also use one variable for each pair of vertices, which says that the two are in the same class. (The second checker for Theorem~B has no variables for virtual arcs into $s_2$ and out of $t_2$, since they do not occur in the clauses (ii) and (iii).) The conditions (i) are clauses of bounded size. The conditions (ii) and (iii) are equivalent to families of clauses:
+\begin{enumerate}[nosep]
+\item[(ii)] for each allowed set $X$, each required pair $(s,t)$ and each set $S$ with $s\in S\subseteq(\SP'\sm X)\cup\{s\}$: some virtual arc leads from $S$ to a vertex of $((\SP'\sm X)\cup\{t\})\sm S$;
+\item[(iii)] for each path $R$ and each sequence $Q$ as in the condition: not all arcs of $R$ and virtual arcs of $Q$ are present.
+\end{enumerate}
+These families are too large to be written down completely. A program (the \emph{finder}) starts with (i) and asks a SAT solver for a solution. If the solution violates (ii) or (iii), it adds some violated clauses and repeats. If the solver reports that the clauses are contradictory, the case is settled.
+
+\emph{Why is a contradiction in some of the clauses enough?} Suppose that a structure for the case exists. Give each variable the value ``true'' if the corresponding arc or virtual arc is present in this structure (or if the two vertices are in the same class, for the third kind of variables), and ``false'' otherwise. By the definition of a structure, this assignment satisfies \emph{all} clauses of (i), (ii) and (iii), and so it satisfies every selection of them. Hence, if some selection of these clauses cannot be satisfied, there is no structure. It does not matter how the selection was found, or how many clauses were left out. It only matters that each selected clause really belongs to (i), (ii) or (iii). This is what the checker below tests.
+
+In Theorem~B the clause sets have up to about $500\,000$ clauses.
+
+The finder is not trusted. A second program (the \emph{checker}), which shares no code with the finder, receives the name of the case and the list of added clauses. Three of the four checkers build the clauses (i) again and test that each added clause is an instance of (ii) or (iii). The second checker for Theorem~C works slightly differently: it receives all clauses, tests that each of them is in the set of clauses (i), which it builds itself, or is an instance of (ii) or (iii), and uses only the clauses that it has received. So clauses (i) may be missing there, which is harmless: a contradiction in some of the clauses is enough.
+
+The checker then calls the solver CaDiCaL \cite{cadical}, which writes a proof of unsatisfiability. The clauses and this proof are given to the separate proof checker \texttt{drat-trim} \cite{WHH14,drat}, which must verify the contradiction. The solver is not trusted. Therefore the checker keeps the tested clauses in memory. After the solver has ended, it writes them to a new file in a new folder, whose name the solver was not told, and \texttt{drat-trim} reads this file and a copy of the proof. A case is refused if the solver has changed its own input file, if the proof is missing or empty, if a clause is empty, or if \texttt{drat-trim} does not end normally (exit code $0$) with exactly one status line, \texttt{s VERIFIED}.
+
+\emph{What does this establish?} It establishes that the tested clauses are contradictory, and nothing else is needed. It does not certify every step of the solver's proof. The program \texttt{drat-trim} works backwards from the contradiction \cite{WHH14}. In this mode it may ignore invalid steps that are not used, and it may not notice that the final empty clause is missing. If the clauses are contradictory by unit propagation alone, it needs no step of the proof at all.
+
+\subsection{Two programs}
+Both Theorem~B and Theorem~C have been treated by two pairs of finder and checker. The \emph{first} pair was written together with the proof. The \emph{second} pair was written later, during an independent review, from the text of the proof. It shares no code with the first pair. It differs from it in the numbering of the variables, the search strategy, the format of the added clauses and, for Theorem~C, the list of cases. The two pairs are not independent in every respect: they number the vertices in the same way, and the underlying clauses (i), (ii) and (iii) are the same, because both express Definitions~\ref{def:finB} and~\ref{def:finC}. Moreover, the parts of both pairs that call the solver and \texttt{drat-trim} were rewritten on the same occasion, after the first review by an AI system from OpenAI that is described in the disclosure below. They are separate pieces of code, but they follow the same plan.
+
+\begin{center}
+\begin{tabular}{@{}llll@{}}
+\toprule
+ & cases & first pair & second pair\\ \midrule
+Lemma~\ref{lem:finB} & the $21$ cases & all $21$ verified & all $21$ verified\\
+Lemma~\ref{lem:finC} & own list for each pair & all $1278$ verified & all $539$ verified\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+How were the lists for Theorem~C found? One starts with all $110$ cases over the symbols $0,1,2,\mathtt{m}$ (up to the two symmetries) that are allowed by Lemma~\ref{lem:pure}. If a structure for a case exists, one symbol $\mathtt{m}$ is replaced by $3$, by $4$ and by $\mathtt{c}$, and the three new cases are treated in the same way. The two programs choose this symbol differently. In both runs the process ended with no open case. For the proof this history is irrelevant. It is enough that the final list covers all $25542$ triples, and this is checked directly from the
+definition, by two different methods.
+
+\subsection{What the accompanying files contain, and what must be trusted}
+The script \texttt{verify\_all.sh} checks the file hashes, the case lists (exactly the $21$ cases; complete coverage and no duplicates for the other two lists), the explicit digraphs of this paper, and the small orders for Theorem~A. In its full mode it runs both pairs of programs on all cases. The added clauses are not stored, since they are large. The finders produce them again. Random choices in them use a fixed seed, and in all runs that we compared they gave the same clauses for each case; other versions of the tools may give other clauses. The checkers test them in any case. A set of tampering tests covers the listed faults in files, case lists, certificates, result tables, recorded logs and tools. It is not a proof that every other fault would be found. The checkers require that every clause is admissible and that the contradiction is verified. They accept redundant clauses, and they accept that clauses are left out if the remaining ones are still contradictory. By Section~\ref{sec:method} this is correct, and the tests contain examples of it as positive controls. Other tests show the limits of the proof check described in Section~\ref{sec:method}: a proof with an invalid step that is not used is accepted, and the same proof is refused if a needed clause is removed from the formula.
+
+For Theorems~B and~C the reader has to trust: the hand arguments in Sections~\ref{sec:B} and~\ref{sec:C}; that at least one of the two checkers translates Definitions~\ref{def:finB} and~\ref{def:finC} correctly into clauses; for Theorem~C, the program \texttt{cases.py}, which checks that the list of cases covers all $25542$ triples; the program \texttt{run\_cases.py}, which runs the checker on every case of a list and counts the results; the proof checker \texttt{drat-trim}; and the Python interpreter, the C compiler that translated \texttt{drat-trim}, and the machine. The answers of the solver and of the finders need not be trusted. The checker tests each clause. It requires that the solver leaves its input file unchanged and writes a nonempty proof file, and that \texttt{drat-trim} verifies the contradiction for the formula that the checker itself has written. Backward checking may ignore unused invalid steps, and the formula alone may already yield a contradiction by unit propagation. So an accepted case means that its clauses are contradictory; it does not mean that every step of the solver's proof is valid. The argument in Section~\ref{sec:method} needs only the contradiction. One assumption remains. The solver and the finders run on the same machine with the rights of the user. We assume that none of them is a hostile program that attacks the checker, \texttt{drat-trim} or their files while they work.
+
+The programs, the data and the text of this paper are released together under the MIT License.
+
+\section*{AI-assisted research and verification disclosure}
+This work was conducted by Anders Houlberg (Ainders Math Lab, Copenhagen, Denmark) using Ainders Math Lab's AI-assisted mathematical research workflow powered by commercial frontier language models from Google, OpenAI, and Anthropic, covering literature analysis, the search for the proofs, program code, the writing of this text and adversarial review. The parts of this paper have been checked in different ways; for each review we name the company whose systems were used.
+\begin{itemize}[nosep]
+\item \emph{Hand proofs, reviewed by independent AI audits:} Theorem~A, Proposition~\ref{prop:H}, and the arguments in Sections~\ref{sec:B} and~\ref{sec:C} that reduce Theorems~B and~C to finitely many cases. The proofs of the three theorems were first reviewed step by step by three separate AI audits, one for each theorem, that had not taken part in writing them. After the proofs had been rewritten for this paper, a further AI audit read a preceding version of the whole text line by line, including Proposition~\ref{prop:H} and a shortened step in Case~1.1 of Section~\ref{sec:nomid}, which the earlier audits had not seen. It found no gap in the proofs. It asked for more precise wording in the proofs of Lemmas~\ref{lem:contract} and~\ref{lem:contractC} and for the correction of a statement about the literature. These repairs, the more detailed proofs of Claim~\ref{cl:o3} and of Step~5 of Lemma~\ref{lem:UZ}, Table~\ref{tab:cases}, the worked example in Section~\ref{sec:redB}, and some explanations and changes of names were made after that audit. These four audits were made inside the lab by AI systems from Anthropic.
+\item \emph{Two reviews by AI systems from another company:} an AI system from OpenAI then reviewed the next version, text and programs. It found no error in Theorems~A, B and~C. It found that Definition~\ref{def:finC} was incomplete (it did not say that the three paths have disjoint sets of inner vertices, as the reduction provides and the programs assume), and it found weaknesses in the verification programs: a faulty solver could have changed the formula that \texttt{drat-trim} read, a malformed file could have been read differently by two programs, and an unreadable folder was not reported. It also found that the effect of the tampering tests was overstated. All this was repaired. A second review by an AI system from OpenAI then read the repaired version, which preceded the present one, text and programs. It found no gap in the proofs, one overstated sentence about the checking of solver proofs, and three smaller points (links inside the PDF, the description of a test program, and the test of the recorded log), which are repaired in the present version. Since the first of these two reviews the case lists have not been changed, and in the search programs only comments have been changed. After each of the two reviews all cases were run again. The repairs themselves were made with AI systems from Anthropic.
+\item \emph{Checked by solver proofs and separate programs:} Lemmas~\ref{lem:finB} and~\ref{lem:finC}. Each case was settled by a SAT solver whose proof was accepted by a separate proof checker, and each lemma was established twice, by two separately written pairs of programs.
+\item \emph{No formalisation:} no part of the paper has been formalised in Lean or in any other proof assistant.
+\end{itemize}
+The final review of the frozen version is done with AI systems from OpenAI and Google. This text was written before that review, so it does not report the outcome. The paper has not been through journal peer review. The human author takes full responsibility for the release.
+
+\begin{thebibliography}{99}
+\bibitem{BJ89}
+J.~Bang-Jensen.
+\newblock On the 2-linkage problem for semicomplete digraphs.
+\newblock In \emph{Graph theory in memory of G.\,A.~Dirac (Sandbjerg, 1985)}, Ann. Discrete Math.~41, pages 23--37. North-Holland, 1989.
+\newblock (Not accessible to us; quoted from \cite{BCCY26} and \cite{CBYZ26}.)
+
+\bibitem{BJ26}
+J.~Bang-Jensen.
+\newblock Problems on digraphs.
+\newblock Problem list, 20 March 2026.
+\newblock \url{https://www.imada.sdu.dk/u/jbj/ShandongCourse/Papers/ProblemlistShandong200326.pdf}.
+
+\bibitem{BCCY26}
+J.~Bang-Jensen, X.~Chen, P.~Cheng and J.~Yan.
+\newblock The unilateral 2-linkage problem.
+\newblock \href{https://arxiv.org/abs/2610.36895v1}{arXiv:2610.36895v1}, 27 October 2026.
+
+\bibitem{BJG98}
+J.~Bang-Jensen and G.~Gutin.
+\newblock Generalizations of tournaments: a survey.
+\newblock J.~Graph Theory 28(4), 171--202, 1998. Read in the authors' version dated 9 March 2003 (repository of Royal Holloway, University of London); the numbering of the conjecture refers to that version.
+
+\bibitem{BJG09}
+J.~Bang-Jensen and G.~Gutin.
+\newblock \emph{Digraphs: Theory, Algorithms and Applications}, 2nd edition.
+\newblock Springer, London, 2009.
+
+\bibitem{cadical}
+A.~Biere and others.
+\newblock CaDiCaL, a SAT solver. Version 3.1.1 was used.
+\newblock \url{https://github.com/arminbiere/cadical}.
+
+\bibitem{CBYZ26}
+X.~Chen, J.~Bang-Jensen, J.~Yan and J.~Zhou.
+\newblock On the 2-linkage problem for split digraphs.
+\newblock \href{https://arxiv.org/abs/2603.07603v1}{arXiv:2603.07603v1}, 8 March 2026.
+
+\bibitem{drat}
+M.~J.~H.~Heule and others.
+\newblock \texttt{drat-trim}, a proof checker (source code).
+\newblock \url{https://github.com/marijnheule/drat-trim}, commit \texttt{2e3b2dc0ecf938addbd779d42877b6ed69d9a985} of 25 November 2024.
+
+\bibitem{Th91}
+C.~Thomassen.
+\newblock Highly connected non-2-linked digraphs.
+\newblock Combinatorica 11(4), 393--395, 1991.
+\newblock (Not opened by us; quoted from \cite{BCCY26} and \cite{CBYZ26}.)
+
+\bibitem{WHH14}
+N.~Wetzler, M.~J.~H.~Heule and W.~A.~Hunt, Jr.
+\newblock DRAT-trim: Efficient checking and trimming using expressive clausal proofs.
+\newblock In \emph{Theory and Applications of Satisfiability Testing -- SAT 2014}, Lecture Notes in Computer Science, pages 422--429. Springer, 2014.
+
+\bibitem{ZG26}
+J.~Zhou and Y.~Gao.
+\newblock Arc-disjoint Hamilton cycles and $k$-linkedness in digraphs of bounded independence number.
+\newblock \href{https://arxiv.org/abs/2612.29004v1}{arXiv:2612.29004v1}, 17 December 2026.
+\end{thebibliography}
+
+\end{document}

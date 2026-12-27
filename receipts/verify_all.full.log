@@ -1,0 +1,93 @@
+== 1. Tools
+python 3.13.18  python-sat 1.9.dev27
+cadical 3.1.1
+sha256 of the program cadical 12304f3c1db0808764a94cf8767574894ee0c7880d5481a59dff92f1cb38639b
+sha256 of the program drat-trim f58f63b0f76945d4c4c9ff6e87afaf870f579e67c0f7cca589492df8fc7ebd47
+
+== 2. Files: MANIFEST.sha256 and receipts
+MANIFEST OK 27 files
+PROGRAMS 2bf1383d3f238f4e69c96c892fff2c2ae9ce2375b2641777334eb106c6d5171d
+TREE d38fd8c32da3d55b41395c76507cff0fb9bc3c79397a3eba6d4ebf12f2fc62e7
+RECEIPTS none in this copy
+
+== 3. Case lists
+CASE LISTS OK  B: 21   C first: 1278   C second: 539   (25542 ordered patterns, 0 missing, both lists)
+
+== 4. Explicit digraphs
+  ok    8 vertices: semicomplete multipartite True
+  ok    8 vertices: co-bipartite True
+  ok    8 vertices: strong connectivity 4
+  ok    8 vertices: path counts and linkages ((2, 2, 2, 2), False, False)
+  ok    10 vertices: semicomplete multipartite True
+  ok    10 vertices: strong connectivity 4
+  ok    10 vertices: path counts s1t1, s2t2; directed linkage [3, 2, False]
+  ok    13 vertices: co-bipartite True
+  ok    13 vertices: path counts; directed linkage; unilateral linkage ((3, 10, 3, 10), False, True)
+  ok    13 vertices: arc t1->s1 present True
+  ok    isomorphism test rejects a changed digraph False
+  ok    H(1,1): multipartite, strong connectivity, unilateral linkage (True, 3, False)
+  ok    H(1,2): multipartite, strong connectivity, unilateral linkage (True, 3, False)
+  ok    H(2,1): multipartite, strong connectivity, unilateral linkage (True, 3, False)
+  ok    H(2,2): multipartite, strong connectivity, unilateral linkage (True, 3, False)
+  ok    H(1,4): multipartite, strong connectivity, unilateral linkage (True, 3, False)
+  ok    H(3,3): multipartite, strong connectivity, unilateral linkage (True, 3, False)
+EXAMPLES OK 17 checks
+
+== 5. Theorem A, small orders (supporting test; the theorem is proved by hand)
+A first program: n=5, 4 class patterns, exceptions 0 OK
+A first program: n=6, 9 class patterns, exceptions 0 OK
+A first program: n=7, 16 class patterns, exceptions 0 OK
+A first program: n=8, 29 class patterns, exceptions 12, all isomorphic to the 8-vertex digraph OK
+A first program: n=9, 47 class patterns, exceptions 0 OK
+A second program: n=5, 84 clauses, exceptions 0, contradiction VERIFIED OK
+A second program: n=6, 292 clauses, exceptions 0, contradiction VERIFIED OK
+A second program: n=7, 824 clauses, exceptions 0, contradiction VERIFIED OK
+A second program: n=8, 2580 clauses, exceptions 1 (isomorphic to the 8-vertex digraph), contradiction VERIFIED OK
+A second program: n=9, 6972 clauses, exceptions 0, contradiction VERIFIED OK
+A second program: n=10, 27772 clauses, exceptions 0, contradiction VERIFIED OK
+A second program: n=11, 77208 clauses, exceptions 0, contradiction VERIFIED OK
+
+== 6. Tampering tests
+  manifest_tests        23 tests
+  receipt_tests         48 tests
+  list_tests            26 tests
+  result_tests          18 tests
+  certificate_tests    151 tests
+  redundancy_tests      25 tests
+  header_tests          44 tests
+  function_tests        70 tests
+  proof_tests           39 tests
+  runner_tests          33 tests
+  example_tests          2 tests
+  script_tests          25 tests
+TAMPERING TESTS OK 504 of 504 behaved as required
+
+== 7. Finite cases of Theorems B and C (full)
+B_first full: 21 of 21 required cases VERIFIED, 0 failed (563 s)
+B_second full: 21 of 21 required cases VERIFIED, 0 failed (347 s)
+  C_second 100/539  (11 s)
+  C_second 200/539  (47 s)
+  C_second 300/539  (61 s)
+  C_second 400/539  (123 s)
+  C_second 500/539  (412 s)
+C_second full: 539 of 539 required cases VERIFIED, 0 failed (611 s)
+  C_first 100/1278  (35 s)
+  C_first 200/1278  (104 s)
+  C_first 300/1278  (184 s)
+  C_first 400/1278  (273 s)
+  C_first 500/1278  (454 s)
+  C_first 600/1278  (501 s)
+  C_first 700/1278  (591 s)
+  C_first 800/1278  (615 s)
+  C_first 900/1278  (761 s)
+  C_first 1000/1278  (830 s)
+  C_first 1100/1278  (1032 s)
+  C_first 1200/1278  (1294 s)
+C_first full: 1278 of 1278 required cases VERIFIED, 0 failed (1761 s)
+second list of Theorem C recomputed from its 110 root cases: identical
+RESULTS OK B_first full 21 cases, sha256 of the table 5b16bb898f715c7620aca94722c38e2f1ae0c876dd2e8c4bc65c8033036e55fe
+RESULTS OK B_second full 21 cases, sha256 of the table 0ab658c829cebb9faa0aa7dff4ebca2e4960251c2294419df40b1010250e8c8f
+RESULTS OK C_first full 1278 cases, sha256 of the table f78fdc887a5dce78d619c2610f7304cc0a4db6df1ebd22c71e3273b07e7decb5
+RESULTS OK C_second full 539 cases, sha256 of the table c128f50ca7657ef3bc926bd2739915705bcec3295a447769f9fdb44933499fd3
+
+FULL VERIFICATION PASSED: all 21 + 21 cases of Theorem B and all 1278 + 539 cases of Theorem C.

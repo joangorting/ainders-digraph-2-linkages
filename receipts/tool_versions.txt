@@ -1,0 +1,11 @@
+Tools used for the run recorded in this folder (3 parallel cases)
+Python 3.13.18
+python-sat 1.9.dev27
+system Darwin arm64
+cadical 3.1.1, sha256 of the program 12304f3c1db0808764a94cf8767574894ee0c7880d5481a59dff92f1cb38639b
+drat-trim: file drat-trim.c, commit 2e3b2dc0ecf938addbd779d42877b6ed69d9a985 of https://github.com/marijnheule/drat-trim
+  sha256 of drat-trim.c  d834b649f437e091597f5347f259b9f681087f89ca0844d0cee250a1a1a0c2ee
+  compiled with          cc -O2 -o drat-trim drat-trim.c
+  sha256 of the program  f58f63b0f76945d4c4c9ff6e87afaf870f579e67c0f7cca589492df8fc7ebd47
+Apple clang version 21.0.0 (clang-2100.1.1.101)
+Tectonic 0.17.0
